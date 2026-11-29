@@ -23,7 +23,7 @@ symbols this table defines.
 | 1 | `⟡` | `→` | representation | the thing given a FORM you can work. No premises; nothing is derived yet |
 | 2 | `▣` | `A → B` | unopened morphism | ⛔ **NOT A MOVE — THE FAILURE.** Running 1..13 at ONE increment: a task chain wrapped in liturgy. It is listed because it is the thing to recognize, never a step to take |
 | 3 | `⇶` | `A→1→2→3→B` | open morphism | PARTS, never a summary. The arrow opened into its derivation — a summary spent as the source is this station skipped |
-| 4 | `⫇` | `⊆` | monotone refinement | `Info(Sₙ) ⊆ Info(Sₙ₊₁)` — each pass ADDS and never loses INFORMATION. Nothing it said or did is dropped on the way up; its text may be cut, merged or reworded (opened below) |
+| 4 | `⫇` | `⊆` | monotone refinement | `Info(Sₙ) ⊆ Info(Sₙ₊₁)` — each pass ADDS and never loses INFORMATION. Nothing it said or did is dropped on the way up; its text may be cut, merged or reworded — a term's defining sentence never (opened below) |
 | 5 | `⩕` | `+1` | local witnesses | each part carries its OWN check, made of whatever can decide it — code where code can, a judge where only judgment can, its output in a shape code reads — and **the verdict is never the runner's** |
 | 6 | `≗` | `F(x) = x` | closure / LFP | the pass stops changing it — run up from empty until it stops. A closure is self-ANSWERING, which is not self-GRANTING |
 | 7 | `⊩` | `⊢` or `⊬` (written `⊢`&#124;`⊬`) | admissibility | **THE GATE.** The existence of a fixpoint licenses nothing. A `⊬` is KEPT, never dressed as `⊢`, and a gate that returns one stops the work there and says what to redo, and how |
@@ -37,7 +37,9 @@ symbols this table defines.
 ## STATION 4, OPENED — MONOTONE COMPOSITION
 
 **What is kept is information, never text.** A pass may delete, merge or reword text; it may not lose what the thing
-said or did. Cutting text that carries nothing else loses nothing. Changing what a thing already does while adding to
+said or did. One text is information word for word: a term's defining sentence, whose words are its definition, so it is
+copied from its registry and never reworded, merged or cut (the boot config's THE WORK IS MAKING A COMPLETELY EXECUTABLE
+LANGUAGE). Cutting text that carries nothing else loses nothing. Changing what a thing already does while adding to
 it does: afterwards nobody can say which change produced what is seen, so the true behaviour is no longer known.
 
 **In building, this is monotone composition: features do not subtract.** A new thing attaches through the interfaces

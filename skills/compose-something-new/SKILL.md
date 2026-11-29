@@ -85,7 +85,8 @@ kind of new thing LANDS).
 ## 3. NOT
 
 [mint a term · invent a sequence (specialize the 13) · create a rule file in any `.claude/rules/`
-without asking · put a date, a quote of *USER* or a history note in the thing · compose
+without asking · put a date, a quote of *USER* or a history note in the thing (a term's defining sentence is copied
+into its registry, and the thing refers to it there) · re-word a term's definition · compose
 before the read · restate a rule inside the thing (cite, never duplicate) · claim the pith ·
 overblow — no clause beyond the referent it has · treat §1's table as complete: a rule the
 composition touched that is not listed here goes here, the same turn]

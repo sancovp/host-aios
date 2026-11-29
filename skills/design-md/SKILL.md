@@ -54,6 +54,15 @@ code again each time the question comes back is the failure this skill exists to
    document that ever spoke about it, resolved in date order, and factored into the designs about the code. What the
    code does is gathered from the code. A design is never written from the code alone, and where the two differ the
    difference is a row of the board.
+9. **EVERY TERM IS DEFINED ONCE, IN THE PROJECT'S TERM REGISTRY.** The project's terms — the owner's and its sources'
+   — are identifiers: each is defined once, in one registry, a page of the design that the READ ORDER names, by its
+   defining sentence copied exactly from where it was given and written as the system's own definition — its words
+   and logic unchanged, only capitals, punctuation and spelling set right, a swear word and conversational filler left
+   out, a published source cited by its file and line, nothing saying whose words it was; a field's word for it is a
+   mapping written beside it with its grade; what is not settled about it is a row of the OPEN list. Every other page,
+   `DESIGN.md` included, refers to a term by its name and a link to the registry and never restates or re-words its
+   definition. A term the registry lacks is added the turn it appears; a definition that is missing is said to be
+   missing and asked for, never supplied.
 
 ## HOW TO WRITE ONE — in order
 

@@ -83,7 +83,8 @@ THE STAGES OF THE PROCESS (in order, obligations):[
 3. GATHER REALITY — every line of every file read and written into its group's page range by range: what the range
    does, what calls it, what it calls; a file's ranges run from 1 to its last line with no gap
 4. GATHER THE VISION — every listed document read whole, oldest first; EVERY statement placed under what it is about,
-   not only the ones that conflict; where a later statement replaces an earlier one the vision gets what stands and
+   not only the ones that conflict; a statement that defines a term copied exactly into the project's term registry,
+   as the system's own definition, and placed by reference, never re-worded; where a later statement replaces an earlier one the vision gets what stands and
    `CHANGELOG.md` gets what it replaced; one of the project's own documents is deleted only when every statement of it
    is placed; a document outside the project is read and left where it is
 5. FACTOR — per group, the vision factored onto the code: the group's design in its highest version, and the true

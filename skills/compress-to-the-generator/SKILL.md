@@ -23,6 +23,10 @@ N instances of one decision                    ⇒     the decision RULE
 ⇒ **the information is not removed, it is RE-SITED from the members into the rule.** A reader who
 has the rule can regenerate any member; a reader who has the members can regenerate nothing.
 
+⛔ **A DEFINITION IS NEVER A MEMBER TO COMPRESS.** A term's defining sentence is an identifier's body: its words are its
+definition, and a regenerated version of it is a different definition. It stays in its registry word for word; a
+compressed text refers to it by name there, and never states its own version of it in its place.
+
 ## THE PROBE — this is the whole test, and it is behavioral
 
 Ask a FRESH reader, holding only the compressed version:
@@ -74,4 +78,5 @@ Never compress in one step, and never judge loss at the end.
 [delete a rationale column as "provenance" · assert a compression lost nothing · compress in one
 step · probe with a reader that holds the original · keep members when the rule fits in fewer
 tokens · state a rule so thin that no member follows from it · treat a smaller token count as the
-achievement (the achievement is the probe passing at the smaller count)]
+achievement (the achievement is the probe passing at the smaller count) · compress, generalize or regenerate a term's
+defining sentence]

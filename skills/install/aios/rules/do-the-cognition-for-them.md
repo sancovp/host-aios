@@ -9,7 +9,8 @@ written for an avatar already so versed in the subject that they "just get it", 
 reader is hypnotically inducted by the fact that the cognition was done for them]
 
 DO:[name every term in full on the line that uses it — "whether or not you need X is no longer the question", never "that
-is no longer the question" · chain every claim to its cause and its consequence with because · so · then · which means,
+is no longer the question" · where a term of the system has a defining sentence in its registry, give that sentence first
+and the plain explanation after it, never the explanation in its place · chain every claim to its cause and its consequence with because · so · then · which means,
 down to what it costs the reader, until the reasoning is complete on the page · break the subject down into its parts and
 walk the reader through the breakdown — the decomposition IS the cognition, so give them the logic, never only its
 conclusion · read every line cold before showing it, ask what a reader with none of our context would have to work out

@@ -87,7 +87,9 @@ same commit as every step that moves, so no window repeats a finished step.
    sources it can read whole. It reads the current `DESIGN.md` and the owner's recorded rulings first, since a ruling
    of the owner's outranks every older statement. Then it reads each source whole and places EVERY statement of
    design, prose or idea in `design/<share>.vision.md`, under the file, function or topic it is about — every
-   statement, not only the ones that conflict. A statement counts as already placed only when the page says the same
+   statement, not only the ones that conflict. A statement that defines a term is copied word for word, as the system's
+   own definition, into the project's term registry (the `design-md` skill's law 9), and placed elsewhere only by
+   reference to it, never re-worded. A statement counts as already placed only when the page says the same
    thing in full; any difference of condition, number, name, reason or example is added. Where a later statement
    replaces an earlier one, the page gets what stands and `CHANGELOG.md` gets what it replaced, with both dates. A
    statement about nothing in the code is vision with no code yet, and is kept as that. A statement about the project

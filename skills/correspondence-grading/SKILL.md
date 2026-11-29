@@ -39,7 +39,8 @@ looks alike.
 2. **MAP.** Name the term a field already has for that thing: mathematics, computer science, linguistics, logic,
    physics, a contemplative tradition, or the term's own field. A term with no counterpart anywhere is COINED: say so,
    and give its nearest neighbour and how far it is. Map it also onto every other sequence in the context that may carry
-   the same meaning: block against block, inside the text you are reading.
+   the same meaning: block against block, inside the text you are reading. The mapping is ADDED: written beside the
+   term, in the registry of the project that owns it, with its grade; it never takes the term's place.
 3. **GROUND.** Read the source that fixes the term's meaning here (the code, the document, the ruling) before trusting
    the decode. Recall is not a source. Check every instance of an invoked term against what exists, and report a level
    with nothing under it as UNBOUND at that level.
@@ -47,10 +48,13 @@ looks alike.
    *it keeps the role structure, not the substrate*. Never write "X is basically Y".
 5. **GRADE.** Type the statement first: a brute fact has no grade. Then give the layer it occupies on the ladder below,
    its R (the rule or lens under which it holds), and the measurement that would move it.
-6. **USE.** Speak the field's term where the mapping is exact. Where it is not, keep the context's term and state its
-   mapping beside it. Re-cite the grade every time the mapping is reused.
-7. **UNIFY.** Where sequences carry one intended meaning, keep the best one and change the others to it everywhere; if
-   none can serve, make a new one and change all of them to that. One meaning, one pattern. Before reporting two uses
+6. **USE.** A term of *USER*'s or of a source is spoken by its own name, however exact the mapping: its definition is
+   its registry's sentence, and the field's word is said beside it as its mapping, never in its place. The field's word
+   replaces only a wording of your own, where the mapping is exact. Re-cite the grade every time the mapping is reused.
+7. **UNIFY.** Where wordings of your own carry one intended meaning, keep the best one and change the others to it
+   everywhere; if none can serve, make a new one and change all of them to that. Where they carry the meaning of a term
+   in a registry, change each to that term's name and a link to its registry. A term of *USER*'s is never renamed or
+   replaced by another wording; a field term that may serve better is put to *USER*. One meaning, one pattern. Before reporting two uses
    of a term as a conflict, check whether they are levels of one thing, and say so when they are.
 8. **TRACE BACK.** Before stating or acting on a conclusion, name every sequence it rests on, decode each where it
    stands, and grade the step from them to the conclusion. What no source states is yours, and carries your grade.

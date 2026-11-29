@@ -36,7 +36,8 @@ THE GATE:[
   itself; a project with no `DESIGN.md` is first given one by the ground-truth process, its HALO SEEM map read during it
   where it has one (`aios-artifacts` for a new project). The package's design guard says so once in every window, a
   string at its start, and blocks nothing: a block comes only when a string proves too loose, with its own protocol
-- a summary is a start, never something to work from: after a compaction, a resume or a clear, and in any session
+- a summary is a start, never something to work from, and never a source for a term — a term it carries is taken
+  from its registry, the message or the source before it is used: after a compaction, a resume or a clear, and in any session
   whose record begins with a summary, the session OWES A REHYDRATION: the first thing it does is read — before running
   a command, editing or writing a file, dispatching an agent or starting a session
 - THE LIST — every file the session itself read in the stretch the summary replaced — by a read, by a search that

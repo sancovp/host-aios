@@ -40,8 +40,10 @@ must change):[
 DO:[move detail that would bloat a section into its own document, and leave the one-line architecture
 statement plus a link]
 NOT:[append a section · add a dated entry, an ADDENDUM, an "additive only", an "UPDATED" block or a changelog
-inside the document · keep a superseded reading, a "was"/"kept" clause, a date or a quote of *USER* in the text · stack a
-correction after the text it corrects · state history, incidents or how the document got here]
+inside the document · keep a superseded reading, a "was"/"kept" clause, a date or a quote of *USER* in the text (a term's
+defining sentence lives in its project's registry, and the bridge refers to it there) · stack a
+correction after the text it corrects · state history, incidents or how the document got here · re-word a term's
+definition in a bridge]
 
 GATE:[THE TOP-LEVEL-DESIGN GATE ships with this AIOS — the `top-level-design` skill:
 `check_top_level_design.py` finds each top through THE MASTER MAP — where no map loads, through THE TOP-LEVEL DESIGN

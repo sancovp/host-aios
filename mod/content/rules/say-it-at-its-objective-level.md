@@ -28,4 +28,6 @@ NOT:[
 - apply a general account (or another world's rule) to an instance that has its own
 - surface a detail of a lower level as a question about the level being discussed
 - mix two levels in one statement
+- re-word a term's definition while specializing or generalizing a statement: the term is referred to at every level by
+  its name and its registry, its defining sentence unchanged
 ]

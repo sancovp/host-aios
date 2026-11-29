@@ -15,7 +15,9 @@ settled from them.
 2. **PUT** — asked with the question tool, alone, every detail it rests on explained in the question itself, as the
    facts `user_info` states about the owner say the owner is asked (rule `user_info`).
 3. **RULED** — answered: the owner's answer, or the rule that already answers it, named in the row; the answer written
-   into the document that owns it the same turn, as its own content (rule `read-entail-adjust`). A question the rules
+   into the document that owns it the same turn, as its own content (rule `read-entail-adjust`); an answer that defines
+   a term is copied exactly, its sentence as the owner gave it, into the registry of the project that owns the term, and
+   the document refers to it there. A question the rules
    answer reaches RULED with PUT left blank.
 4. **CLEARED** — the work the answer unblocked has moved, and every marker of the question is gone from the documents.
 
