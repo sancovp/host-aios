@@ -38,8 +38,8 @@ symbols this table defines.
 
 **What is kept is information, never text.** A pass may delete, merge or reword text; it may not lose what the thing
 said or did. One text is information word for word: a term's defining sentence, whose words are its definition, so it is
-copied from its registry and never reworded, merged or cut (the boot config's THE WORK IS MAKING A COMPLETELY EXECUTABLE
-LANGUAGE). Cutting text that carries nothing else loses nothing. Changing what a thing already does while adding to
+copied from its registry and never reworded, merged or cut (the boot config's A TERM IS AN IDENTIFIER WITH ONE
+DEFINITION). Cutting text that carries nothing else loses nothing. Changing what a thing already does while adding to
 it does: afterwards nobody can say which change produced what is seen, so the true behaviour is no longer known.
 
 **In building, this is monotone composition: features do not subtract.** A new thing attaches through the interfaces

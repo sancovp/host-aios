@@ -13,8 +13,8 @@ DO:[READ every document holding the topic, whole → ENTAIL what the statement i
 one whole, so it states the new truth as its own content, in *USER*'s terms and in the document's own syntax
 ([[user_info]] THE FACTS sets the register; plain prose where it sets none) — the rewrite never re-words a definition:
 a term the statement defines has its sentence copied exactly, once, into the registry of the project that owns it, as
-the system's own definition, and every document refers to it there by name and link (the boot config's THE WORK IS MAKING A
-COMPLETELY EXECUTABLE LANGUAGE) · keep every document on the topic
+the system's own definition, and every document refers to it there by name and link (the boot config's A TERM IS AN IDENTIFIER
+WITH ONE DEFINITION) · keep every document on the topic
 ONE logic · carry every mechanic *USER* names · keep open items visibly open · link sibling documents (cite,
 never duplicate) · commit each rewrite (git holds the versions) · append the change to the project's
 `CHANGELOG.md` — what *USER* ruled, stated plainly in *USER*'s terms (never a quote of an angry message, never a swear — paraphrase

@@ -456,8 +456,14 @@ export function resolvePath(dir: string, p: string, home: string): string {
 }
 
 // the string literals in a program's text that look like paths, when the text writes a file at all
+// the code with every quoted text longer than a file mode emptied, so a write written inside a string — a test case, a
+// message, code handed to another program as text — is never taken for a write the code makes; a mode ('w', 'a+') stays
+export function unquoted(code: string): string {
+  return code.replace(/("""|''')[\s\S]*?\1|(['"`])(?:\\.|(?!\2)[^\\\n])*\2/g, s => (s.length <= 5 ? s : "''"))
+}
+
 export function codeTargets(code: string): string[] | null {
-  if (!WRITES_IN_CODE.test(code)) return null
+  if (!WRITES_IN_CODE.test(unquoted(code))) return null
   const found: string[] = []
   for (const m of code.matchAll(/(['"])([^'"\n]{1,300})\1/g)) {
     const s = m[2]
@@ -467,11 +473,15 @@ export function codeTargets(code: string): string[] | null {
   return found
 }
 
-export type Plan = { targets: string[]; scripts: { path: string; dir: string }[] }
+// dynamic: the command runs code that writes, so the paths it writes may be built as it runs (a glob, a walk, a list
+// another program prints) and are found afterwards by what changed under `dirs`, the folders that code ran in ·
+// guessed: the path literals of code that writes, which may as well be paths it only reads — used only where the
+// listing of what changed cannot be made
+export type Plan = { targets: string[]; guessed: string[]; scripts: { path: string; dir: string }[]; dynamic: boolean; dirs: string[] }
 
 // every path a command writes, absolute; and the program files it runs, whose text is read for writes of their own
 export function writeTargets(cmd: string, cwd: string, home: string, depth = 0): Plan {
-  const plan: Plan = { targets: [], scripts: [] }
+  const plan: Plan = { targets: [], guessed: [], scripts: [], dynamic: false, dirs: [] }
   let dir = cwd
   const add = (p: string, at = dir) => {
     if (!p || p.startsWith('/dev/') || p.startsWith('-')) return
@@ -480,15 +490,24 @@ export function writeTargets(cmd: string, cwd: string, home: string, depth = 0):
   const fromCode = (code: string, at: string) => {
     const t = codeTargets(code)
     if (t === null) return
-    if (t.length === 0) plan.targets.push(resolvePath(at, '.', home) + '/.')
-    t.forEach(p => add(p, at))
+    plan.dynamic = true
+    plan.dirs.push(at)
+    if (t.length === 0) plan.guessed.push(resolvePath(at, '.', home) + '/.')
+    t.forEach(p => plan.guessed.push(resolvePath(at, p, home)))
+  }
+  const merge = (inner: Plan) => {
+    plan.targets.push(...inner.targets)
+    plan.guessed.push(...inner.guessed)
+    plan.scripts.push(...inner.scripts)
+    plan.dirs.push(...inner.dirs)
+    plan.dynamic = plan.dynamic || inner.dynamic
   }
   for (const seg of shellParse(cmd)) {
     seg.redirects.forEach(r => add(r))
     let w = seg.words.slice()
     while (w.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) w.shift()
     while (w.length && /^(sudo|command|env|time|nohup|exec|xargs|nice)$/.test(base(w[0]))) w.shift()
-    if (!w.length) { seg.heredocs.forEach(h => fromCode(h, dir)); continue }
+    if (!w.length) continue // a here-document fed to no program is text, never code
     const name = base(w[0])
     const args = w.slice(1)
     const plain = args.filter(a => a !== '' && !a.startsWith('-')) // '' is macOS sed's empty backup suffix
@@ -505,16 +524,8 @@ export function writeTargets(cmd: string, cwd: string, home: string, depth = 0):
       if (args.join(' ').includes('inplace')) plain.slice(1).forEach(a => add(a))
     } else if (SHELLS.test(name)) {
       const k = args.indexOf('-c')
-      if (depth < 3 && k !== -1 && args[k + 1]) {
-        const inner = writeTargets(args[k + 1], dir, home, depth + 1)
-        plan.targets.push(...inner.targets)
-        plan.scripts.push(...inner.scripts)
-      }
-      if (depth < 3) seg.heredocs.forEach(h => {
-        const inner = writeTargets(h, dir, home, depth + 1)
-        plan.targets.push(...inner.targets)
-        plan.scripts.push(...inner.scripts)
-      })
+      if (depth < 3 && k !== -1 && args[k + 1]) merge(writeTargets(args[k + 1], dir, home, depth + 1))
+      if (depth < 3) seg.heredocs.forEach(h => merge(writeTargets(h, dir, home, depth + 1)))
       if (k === -1 && plain[0] && /\.(sh|bash|zsh)$/.test(plain[0])) plan.scripts.push({ path: resolvePath(dir, plain[0], home), dir })
     } else if (INTERPRETERS.test(name)) {
       const k = args.findIndex(a => a === '-c' || a === '-e' || a === '-E' || /^-[a-z]*e$/.test(a))
@@ -525,11 +536,13 @@ export function writeTargets(cmd: string, cwd: string, home: string, depth = 0):
       seg.heredocs.forEach(h => fromCode(h, dir))
       const script = plain.find(a => /\.(py|js|mjs|cjs|ts|pl|rb)$/.test(a))
       if (k === -1 && script) plan.scripts.push({ path: resolvePath(dir, script, home), dir })
-    } else {
-      seg.heredocs.forEach(h => fromCode(h, dir))
     }
+    // a here-document fed to any other program (cat, tee) is text it writes, never code it runs; its target is the
+    // program's own redirect or argument, named above
   }
   plan.targets = [...new Set(plan.targets)]
+  plan.guessed = [...new Set(plan.guessed)]
+  plan.dirs = [...new Set(plan.dirs)]
   return plan
 }
 
@@ -646,6 +659,50 @@ async function unheld($: any, folders: string[], have: Set<string>): Promise<str
     }
   }
   return out
+}
+
+// THE CHANGED FILES — for code that builds its paths as it runs, every file modified under the folders it ran in, and
+// under each folder its literal paths name, between a marker laid before it and the end of its run
+
+const PRUNE = ['.git', 'node_modules', '.venv', 'venv', '__pycache__', '.worktrees', 'forks', 'dist', 'build', '.next', 'target']
+const SCAN_TIMEOUT_MS = 10_000
+const SCAN_CAP = 2000
+
+// the folders to scan: each folder code ran in and each written path's folder, never the home folder or the root
+// themselves, and none inside another on the list
+export function scanRoots(plan: Plan, home: string): string[] {
+  const dirs = [...plan.dirs, ...[...plan.targets, ...plan.guessed].map(t => foldersOf(t)[0])]
+    .map(d => d.replace(/\/+$/, '') || '/')
+    .filter(d => d !== '/' && d !== home.replace(/\/+$/, ''))
+  const uniq = [...new Set(dirs)].sort((a, b) => a.length - b.length)
+  return uniq.filter((d, i) => !uniq.slice(0, i).some(p => d.startsWith(p + '/')))
+}
+
+async function layMarker($: any, home: string): Promise<string | null> {
+  try {
+    const at = (dir || home + '/.claude/prompt-mirror') + '/write-step-marker-' + (sessionId || 'session')
+    await $.fs.write(at, String(await $.clock.now()))
+    return at
+  } catch {
+    return null
+  }
+}
+
+// null when the listing cannot be made, so the caller falls back to the code's path literals
+async function changedSince($: any, marker: string, roots: string[]): Promise<string[] | null> {
+  if (!roots.length) return null
+  const prune: string[] = ['(']
+  PRUNE.forEach((n, i) => prune.push(...(i ? ['-o'] : []), '-name', n))
+  prune.push(')', '-prune', '-o')
+  try {
+    const r = await $.process.run(['find', ...roots, ...prune, '-type', 'f', '-newer', marker, '-print'], { timeoutMs: SCAN_TIMEOUT_MS })
+    const out = String(r.stdout ?? '').split('\n').filter(Boolean).filter(p => p !== marker)
+    // find exits non-zero when one root is missing or unreadable; what it printed for the others still stands
+    if (r.exitCode !== 0 && !out.length && String(r.stderr ?? '').trim() && !String(r.stderr).includes('No such file')) return null
+    return out.slice(0, SCAN_CAP)
+  } catch {
+    return null
+  }
 }
 
 type WriteRecord = { tool: string; agent?: string; targets: string[]; loaded: string[] }
@@ -908,19 +965,28 @@ export const register: Register = on => {
 
   // A SHELL WRITE — the instructions of every folder the command writes into, handed to the model with its result
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
-    const ran: any = await next(e)
-    if (ran.deny !== undefined) return ran
     const cwd = await $.session.cwd()
     const home = String((await $.env.get('HOME')) ?? '')
     const plan = writeTargets(String((e as any).command ?? ''), cwd, home)
+    // code that may build its paths as it runs: a marker is laid before it runs, and what changed after it is found
+    const marker = plan.dynamic || plan.scripts.length ? await layMarker($, home) : null
+    const ran: any = await next(e)
+    if (ran.deny !== undefined) return ran
     for (const s of plan.scripts) {
       try {
         const t = codeTargets(await $.fs.read(s.path))
         if (t === null) continue
-        plan.targets.push(...(t.length ? t.map(p => resolvePath(s.dir, p, home)) : [resolvePath(s.dir, '.', home) + '/.']))
+        plan.dynamic = true
+        plan.dirs.push(s.dir)
+        plan.guessed.push(...(t.length ? t.map(p => resolvePath(s.dir, p, home)) : [resolvePath(s.dir, '.', home) + '/.']))
       } catch {
         // a script that cannot be read writes nothing this step can name
       }
+    }
+    if (plan.dynamic) {
+      // what the code changed, listed after it ran, decides; its path literals stand in only when no listing is made
+      const changed = marker ? await changedSince($, marker, scanRoots(plan, home)) : null
+      plan.targets.push(...(changed ?? plan.guessed))
     }
     const context = await loadFor($, e, [...new Set(plan.targets)])
     return context.length ? { ...ran, context: [...(ran.context ?? []), ...context] } : ran
