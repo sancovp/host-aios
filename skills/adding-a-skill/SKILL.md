@@ -8,8 +8,9 @@ description: When you make/add ANY skill (an AC, a CoR, a chain, a domain), do N
 A skill is never just a file you drop. Whenever you make or improve one, you **place it and expand**.
 The Python tools guarantee the shapes; you provide the info so the system can grow itself.
 
-1. **Gate the form.** The skill must be well-formed (rulecatcher / the relevant `*CC` does this). Never
-   judge content; always gate form.
+1. **Gate it.** Its form is gated by code (rulecatcher or the relevant `*CC`, for example), which refuses a malformed
+   skill and names the fix; whether its description fires at the right moment and its body says the right thing is
+   judged by reading it, never by the form gate.
 2. **Place it in the tree, coordinate-addressed.** Don't leave it flat. Use the skilltree:
    `chaincompiler gba construct <agent-dir> <name> "[Focus] ⇒ [Focus] ⇒ |Converge|"` — it mints, gates,
    places it in the tree with a coord (`0.1`, `0.2.1`, …), and re-indexes so search can find it.

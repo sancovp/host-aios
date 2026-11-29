@@ -27,7 +27,8 @@ A language for describing prompt strategies as sequences of structural moves, wh
 GATE(metric, threshold)
 ```
 
-Metrics:
+Metrics (each read from a lift whose labels were decided by judgment — a reader, or a model call returning one label per
+line — and computed by code from those labels; a gate that fails says which branch to take next):
 - `mirror_ratio` — what % of output is traceable to input
 - `novelty` — information present in output but absent from all input
 - `context_depth` — how many prior turns contributed tokens

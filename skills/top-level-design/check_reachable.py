@@ -188,7 +188,8 @@ def main() -> int:
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     if not os.path.isfile(a.start):
-        print(f"⛔ check_reachable: no document at {a.start} — NOTHING WAS CHECKED; this is not a pass.")
+        print(f"⛔ check_reachable: no document at {a.start} — NOTHING WAS CHECKED; this is not a pass. Give the path of "
+              f"a top-level design (the master map names each) or of the project's DESIGN.md.")
         return 1
     r = check(a.start)
     if a.json:
@@ -197,7 +198,8 @@ def main() -> int:
     if not r["unreached"]:
         print(f"check_reachable: ✔ every document under {r['root']} is reached from {os.path.basename(r['start'])} — "
               f"{r['documents']} documents: {r['reached']} reached, {r['exempt']} exempt in "
-              f"{len(r['archive_folders'])} archive and program folder(s)")
+              f"{len(r['archive_folders'])} archive and program folder(s). Reached means a path to it is written in "
+              f"a reached document; whether each one's line says what it answers is judged by a reader of the parents")
         return 0
     print(f"⛔ {len(r['unreached'])} document(s) under {r['root']} that nothing reaches from "
           f"{os.path.basename(r['start'])} ({r['documents']} documents: {r['reached']} reached, {r['exempt']} exempt):")

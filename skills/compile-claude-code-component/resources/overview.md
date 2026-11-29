@@ -13,11 +13,11 @@ Given a goal that requires Claude Code primitives, this skill:
 
 ### The 7 Primitives
 
-| Primitive | What It Is | Control Level |
+| Primitive | What It Is | Its part in a guard |
 |-----------|------------|---------------|
-| **CLAUDE.md** | System prompt injection | Trigger (hopes) |
-| **Skills** | Extend capabilities, hot reload | Suggestion |
-| **Hooks** | Event-driven enforcement | Control |
+| **CLAUDE.md** | System prompt injection | States and triggers the requirement |
+| **Skills** | Extend capabilities, hot reload | The procedure and the required output schema |
+| **Hooks** | Code run at an event | A stop where code can decide: refuses and says what to do |
 | **MCPs** | External tools with state | External |
 | **Subagents** | Isolated execution contexts | Delegation |
 | **Plugins** | Bundled distribution units | Packaging |
@@ -130,11 +130,12 @@ CLAUDE.md:
 
 ---
 
-### CLAUDE.md + Hooks (enforcement)
+### CLAUDE.md + a guard stack (enforcement)
 ```
-PreToolUse hook in settings enforces CLAUDE.md rules
+CLAUDE.md states the rule → a skill gives its procedure and output schema → a judge fills the schema where only
+judgment can decide → a hook (PreToolUse, Stop, whatever event fits) checks what code can and refuses with the fix
 ```
-**Use when:** Project rules should block violations.
+**Use when:** Project rules should block violations — think out the stack for each rule; this is one shape of it.
 
 ---
 
@@ -248,7 +249,9 @@ Is it a workflow YOU invoke directly?
 ├── YES → Skill (with disable-model-invocation if needed)
 └── NO → Is it something Claude should do automatically?
          ├── YES → Does it need enforcement?
-         │       ├── YES → Hook + optional Skill
+         │       ├── YES → its guard stack, thought out: code (a hook, a script) where code can decide,
+         │       │         a judge (a subagent, a prompt or agent hook) where only judgment can, a skill's schema
+         │       │         between them, ending as a stop that refuses and says what to do
          │       └── NO → Skill (default invocation)
          └── NO → Does it need isolation?
                  ├── YES → Subagent (fork or standalone)

@@ -70,8 +70,9 @@ The self-modifying system is slowly transitioning into a fully autonomous versio
 
 **Reification = patterns become structure:**
 - Observed workflow → becomes flight config → runs without prompting
-- Caught violation → becomes rule → blocks automatically
-- Scored quality → becomes gate → enforces without review
+- Caught violation → becomes a requirement with its guard stack (a rule, a skill and its schema, code where code can
+  decide, a judge where only judgment can) → ends as a stop that refuses and tells the agent the right thing to do
+- Judged quality → a judge's verdict formed into a schema → checked by code in a stop that runs when the work is done
 
 Each reification moves something from "human must do" to "system does."
 

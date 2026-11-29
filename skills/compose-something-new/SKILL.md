@@ -77,7 +77,8 @@ kind of new thing LANDS).
    parent's description + link, and the row.
 8. **LEAVE REALIZATION TO THE OTHER BOUNDARY** (the third truth): the thing holds when a fresh
    window reads it cold and it holds — WITNESS ◐ from inside, never ⊢ by the composer.
-9. **THE FIXPOINT:** re-read the read-set + the thing from disk; no edit ⇒ closed; an edit ⇒ loop.
+9. **THE FIXPOINT:** re-read the read-set + the thing from disk; no edit ⇒ closed; an edit ⇒ loop. Where the package's
+   fixpoint guard is installed, the turn's first stop is held for this pass and names the files to re-read.
 10. **DEDICATE:** board row · DESIGN clause · gate exit code captured bare · commit by explicit
     paths · push. Then the fresh window.
 

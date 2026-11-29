@@ -9,9 +9,9 @@ THE 13 — IN ORDER. The glyph is the ADDRESS, the symbol is the MOVE; each stat
  2  ▣  A → B        the unopened morphism — the naive one-increment version, NAMED so it is refused; never a step taken
  3  ⇶  A→1→2→3→B    open morphism — parts, never a summary
  4  ⫇  ⊆            monotone refinement — each pass adds; no INFORMATION lost (text may be cut, merged or reworded; what it said or did may not)
- 5  ⩕  +1           local witnesses — each part carries its own check; the verdict is never the runner's
+ 5  ⩕  +1           local witnesses — each part carries its own check, made of whatever can decide it; the verdict is never the runner's
  6  ≗  F(x) = x     closure — the pass stops changing it
- 7  ⊩  ⊢ | ⊬        admissibility — the gate; a ⊬ is kept, never dressed as ⊢
+ 7  ⊩  ⊢ | ⊬        admissibility — the gate; a ⊬ is kept, never dressed as ⊢, and it says what to redo
  8  ⫤  ⊨            reconstruction — it maps back, both directions, nothing left over
  9  ⩭  X ≅ X        automorphism — the same kind under a change
 10  ⊚  E(you)=you   reify — it becomes a citizen of its domain

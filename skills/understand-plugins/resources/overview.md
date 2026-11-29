@@ -267,7 +267,8 @@ Use in-app submission forms:
 
 - No runtime control (components work independently)
 - No state across plugin components
-- No enforcement (components still function outside plugin context)
+- No stop of its own — but a plugin is how a whole guard ships: the skill with its procedure and schema, the hook that
+  checks the output and tells the agent what to do, and the scripts both call, installed together
 
 ---
 

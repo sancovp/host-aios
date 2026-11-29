@@ -16,7 +16,9 @@ DO:[
 - name the scope of every statement before placing it: which class, which instance, whose world
 - put a principle at the class level, and an instance's facts in that instance's own record
 - read an instance from its own record before reasoning about it; never describe it through its class's generic account
-- let a rule bind only the scope it is about — the rules of one world never bind another
+- let a rule bind the whole scope it is about: a general law binds every instance of everything, and an instance's own
+  record specializes it for that instance — how it holds there — never exempts it; an instance's rule binds that
+  instance and never its siblings
 - answer at the level the question is asked; take a ruling given at the class level and specialize it to every instance
   it governs
 ]

@@ -148,7 +148,11 @@ def check(root: str) -> dict:
         code_checked += 1
         counts = line_counts(os.path.join(root, rel))
         if rel not in pages:
-            unaccounted.append({"file": rel, "why": "no page holds its heading and its line ranges"})
+            unaccounted.append({"file": rel, "why": "no page holds its heading and its line ranges — write `## `<path>` "
+                                "— N lines` and one row per range `a-b` in DESIGN.md or a page under design/; a copy, "
+                                "generated output or run evidence is named on the READ ORDER's `COPIES, GENERATED "
+                                "OUTPUT AND RUN EVIDENCE:` line instead, a file ruled not to be read on `NOT READ BY "
+                                "RULING:`"})
             continue
         stated, ranges, page = pages[rel]
         if stated not in counts:
@@ -194,7 +198,11 @@ def check(root: str) -> dict:
             continue
         if under(rel, children) or under(rel, outputs) or under(rel, program_text):
             continue
-        stray.append({"file": rel, "why": "says something outside the design: absorb every statement, then delete it"})
+        stray.append({"file": rel, "why": "a written file outside the design's pages — read it whole: if it says what "
+                      "the project is, does or is meant to be, place every statement of it in the design file that "
+                      "owns its topic, what a statement replaced in CHANGELOG.md, then delete it; if it is what using the "
+                      "project made, or the program's own text, name its folder on the READ ORDER's line for that "
+                      "kind instead"})
 
     return {"design": design, "code_checked": code_checked, "pages": len({v[2] for v in pages.values()}),
             "unaccounted": unaccounted, "stray": stray}
@@ -230,10 +238,14 @@ def main() -> int:
             print(f"    {item['file']} — {item['why']}")
     if bad or stray:
         print(f"NOT WHOLE — {result['design']}: {result['code_checked']} code files checked, "
-              f"{len(bad)} unaccounted, {len(stray)} written files to absorb")
+              f"{len(bad)} unaccounted, {len(stray)} written files to absorb. Next: each unaccounted file's heading "
+              f"and ranges written through the design-md skill, each written file read and placed as its line says; "
+              f"then run this again, bare")
         return 1
     print(f"✔ WHOLE — {result['design']}: every line of {result['code_checked']} code files is accounted for in "
-          f"{result['pages']} page(s), and no written file stands outside the design")
+          f"{result['pages']} page(s), and no written file stands outside the design. That is the structure code can "
+          f"see; whether each row says what its lines do, and every statement of each absorbed document was placed, "
+          f"is judged by a reader who built nothing")
     return 0
 
 

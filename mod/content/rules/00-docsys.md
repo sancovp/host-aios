@@ -51,10 +51,13 @@ new release
 | a skill tree | `skilltree validate` |
 | an AI file of this AIOS — a rule, a skill, an agent definition, the boot config, a hook | the AIOS's own-file checks: no person named but in [[user_info]], no home-folder path, no out-of-bounds folder — the release's audit where [[user_info]] binds THE AIOS RELEASES |
 | every file | the secret scan ([[canonical-source-dirs]] LAW 2) |
-| a program | its own tests |
+| a program | its own tests — and whether they test the capability intended, not only the code as written, judged by a reader ([[the-subagent-model]]) |
 | a published unit | its version raised in its build file |
 
-Each check is a script of the skill that carries it: open that skill with the Skill tool, by its name, and run the
+Each check above is the code layer of its kind of file's guard ([[24-scaffold-to-harness]]): it decides what code can
+see, says the fix when it refuses, and leaves to a reader what only reading can judge — whether a line says why its
+file exists, whether a cell holds a note, whether a section is a bridge. It is a script of the skill that carries it:
+open that skill with the Skill tool, by its name, and run the
 script from the folder Claude Code names as the skill's base directory when it loads — never search the disk for it;
 where the package's skill guard is installed, a write of a `DESIGN.md`, a board, an architecture map or a top-level
 design is refused until its skill is opened. A work file — a document, a note, a record, a project's `workspace/` output (`how-to-save-work`) — carries no check. Before a version leaves the

@@ -56,11 +56,14 @@ Line 5: tail-reference wrap-up             [SOURCE: input tail]
 5. Label each line with provenance category
 
 ### Automated Lift (target method)
-For each output line, compute:
+For each output line, code computes what code can — cheap signals that sort the lines for the judge:
 - **Input overlap score**: token/ngram similarity to current input
 - **Context overlap score**: similarity to prior turns
 - **Structural continuation score**: how predictable is this line given only the prior output lines (no context)?
-- **Novelty score**: information present in output but absent from all input
+
+and judgment decides what only judgment can — a reader other than the writer, or code that calls a model, labelling each
+line's provenance, and above all its **novelty** (information present in output but absent from all input), in a fixed
+shape that code then counts. An overlap score never stands in for the label.
 
 ### What Lifting Reveals
 

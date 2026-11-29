@@ -6,7 +6,11 @@
 
 ## What It Gives You
 
-**Events + Control.** Hooks are the first real control point — not just triggers, but enforcement.
+**Events + a place for a stop.** A hook runs when something is edited or done, so it is where a guard usually ends: it
+checks what the layers beneath it left behind (a skill's procedure and its required output schema, a report the agent
+filled out, a daemon's record, a subagent's verdict, a script's result), refuses where the thing was not done right or
+not in the right order, and tells the agent the right thing to do. It is one contraption of the stack a requirement
+needs, thought out for that requirement (`24-scaffold-to-harness`), never the only one.
 
 **29 hook events** across 8 categories:
 
@@ -119,6 +123,10 @@ Spawns a subagent to verify conditions before returning a decision. **Experiment
 | `prompt` | yes | Prompt text; use `$ARGUMENTS` as placeholder for hook input JSON |
 | `model` | no | Model to use; defaults to a fast model |
 
+**Choosing among them** is thinking out what decides: a command, http or mcp_tool handler where code can decide
+directly; a prompt or agent handler where only judgment can, its answer formed into a decision or a schema that a
+command hook can then check. A requirement often needs several, stacked.
+
 ---
 
 ## Common Fields (All Handler Types)
@@ -149,7 +157,9 @@ Spawns a subagent to verify conditions before returning a decision. **Experiment
 ## What It Doesn't Give You
 
 - No cross-hook state (each invocation isolated) — but see The Metahook Pattern below
-- No sequence awareness inherently — but achievable via exit code 2 blocking
+- No sequence awareness inherently — order is guarded by a stack: something records what was done (a state file, a
+  report the agent fills out, the transcript), and a hook on the edit or the stop refuses where a step is missing or out
+  of order and names the step to do next
 - No built-in data flow between hooks
 
 ---
@@ -170,10 +180,10 @@ LAST=$(cat "$STATE_FILE" 2>/dev/null || echo '{}')
 echo "$LAST" | jq ".last_tool = \"$TOOL\""
 ```
 
-With exit code 2 blocking:
-- Sequence enforcement
-- State machine via JSON state file
-- Cross-tool awareness
+What this makes is the closing stop of an order guard: it reads the state the other hooks and the agent recorded, and
+where a step is missing or out of order it refuses (exit code 2) and writes into stderr the step that is due and how to
+do it — so it corrects the agent, never only halts it. The state machine in a JSON file and cross-tool awareness are
+what that stop is made from.
 
 ---
 
@@ -182,18 +192,18 @@ With exit code 2 blocking:
 ```
 PreToolUse on Edit
     ↓
-Run architecture checker
+Code checks what code can decide (the file is named in the design, an import crosses a stated seam)
     ↓
-Returns: {score: 7/10, violations: ["logic in handler"]}
+A judge (a subagent, or code that calls a model) decides what only judgment can (is the logic in the right layer?),
+its verdict formed into a schema: {verdict, violations, the change that fixes each}
     ↓
-Score < 8? Block with exit code 2
+The hook checks that schema by code; a failing verdict blocks with exit code 2, each violation and its fix in stderr
     ↓
-Claude sees violation WHILE working
-    ↓
-Pattern emerges from repeated violations
+Claude sees the violation and the right change WHILE working
 ```
 
-Hooks are where prompts become control.
+Prompts, skills and schemas shape what the agent produces; a stop that runs when things are edited or done, and directs
+the agent to the right thing, is what makes that hold every time.
 
 ---
 
@@ -231,7 +241,7 @@ Hooks are where prompts become control.
 | Exit Code | Meaning |
 |-----------|---------|
 | **0** | Success; Claude parses stdout for JSON output |
-| **2** | Blocking error; stderr fedback as error. Effect varies by event |
+| **2** | Blocking error; stderr is fed back to the agent, so write into it what was wrong and what to do instead. Effect varies by event |
 | **Other non-zero** | Non-blocking error; execution continues |
 
 ### Exit Code 2 by Event (Can Block)
@@ -320,7 +330,7 @@ if echo "$COMMAND" | grep -q 'rm -rf'; then
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
-      permissionDecisionReason: "Destructive command blocked by hook"
+      permissionDecisionReason: "Blocked: rm -rf can destroy work that cannot be recovered. Move the files to a trash folder with mv, or name exactly what you mean to remove and ask for a go."
     }
   }'
 else

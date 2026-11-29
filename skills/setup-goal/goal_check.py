@@ -48,7 +48,7 @@ MARKDOWN_SYSTEM = """AIOS MARKDOWN SYSTEM
 - a design holds the final state only: hold it beside the code and ask, is this implemented as it says, or as it implies?
 - the current state is written only in the boards
 - run the read-order check and the state-file gate bare, and read what they say
-- judge prose and a design by reading them, never by a program written to judge them
+- judge prose and a design by reading them — the session, a fresh reader or code that calls a model, its verdict in a shape a check reads — never by a pattern standing for the meaning
 - C2 and C6 are closed by a fresh reader with none of the run's conversation, never by the session that built the work
 """
 
@@ -125,6 +125,8 @@ def base_lines(path, ref):
     rel = os.path.relpath(os.path.abspath(path), top.stdout.strip())
     shown = git("show", f"{ref}:{rel}")
     if shown.returncode:
+        print(f"note: no copy of this goal at {ref}:{rel}, so the checks that no row or condition was dropped or "
+              f"reworded did not run — commit and push the goal to the default branch before the run starts")
         return None
     return shown.stdout.rstrip("\n").split("\n")
 
@@ -281,7 +283,13 @@ def main():
         print("REFUSED:", p)
     if problems:
         sys.exit(1)
-    print(f"{len(open_)} open" if open_ else "ALL MET")
+    if open_:
+        print(f"{len(open_)} open: {', '.join(open_)} — fill the table's blank cells, prove each condition in a file "
+              f"under the goal's proofs folder and record it with --record <C#> <file>; the run is not done")
+        if set(open_) & {"C2", "C6"}:
+            print("   C2 and C6 are closed by a fresh reader with none of the run's conversation, never by this session")
+    else:
+        print("ALL MET")
     sys.exit(2 if open_ else 0)
 
 

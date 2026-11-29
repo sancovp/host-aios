@@ -1,6 +1,6 @@
 # The session that read a body of code changes it, in its OWN worktree — a dispatched agent's change lands only in a throwaway copy
 
-SCOPE:[binds the developer agent's own world — THE WORLD DIR, its repositories and its sessions — never a product's agents (a JobWorld seat or box, OM) or a customer's repositories, which follow their own product's design]
+SCOPE:[general, as every rule of this AIOS is: it binds every instance of everything the AIOS reaches · stated here as it holds in the developer agent's own world — THE WORLD DIR, its repositories and its sessions · a product's agents (a JobWorld seat or box, OM) and a customer's repositories hold the same law specialized by their own product's design, which states how it holds there and never exempts them]
 
 TRIGGER:[about to dispatch an agent — the Agent tool, a workflow's agent() — whose work touches CODE in a git repo · a lead starting an agent for one of its child projects (the `how-to-lead-an-aios` skill) · about to hand a build, a rebuild or an edit of the work's own code to an agent, to save context, in parallel or one fresh agent per piece · a dispatch that will only write WORK (documents, notes, records, boards, a project's `workspace/` outputs, by `how-to-save-work`) — it writes them in the copy in use, and the dispatching session commits them by their own paths ([[top-level-session-worktree]])]
 DO:[

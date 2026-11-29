@@ -182,10 +182,11 @@ Automated pipelines. Human-in-loop only where needed.
 
 ## The Control It Enables
 
-Subagents + typed outputs = automated quality gates.
+Subagents + typed outputs are the judging layer of a guard.
 
-Without types: "is this good?" (subjective)
-With types: "does this match schema? score >= 8?" (enforceable)
+A subagent judges what only judgment can ("is this good?"); its verdict is formed into a schema (verdict, findings,
+the change for each); code checks that the schema is filled and the verdict passes; and a stop that runs when the work
+is edited or finished refuses where it does not, returning the findings as the right thing to do next.
 
 ---
 
@@ -253,7 +254,7 @@ hooks:
           command: "./scripts/validate-readonly-query.sh"
 ---
 
-Execute database queries. Write operations are blocked by the PreToolUse hook.
+Execute database queries. A write is refused by the PreToolUse hook, whose message says to run a SELECT instead or to hand the write to the agent that holds write access.
 ```
 
 ---

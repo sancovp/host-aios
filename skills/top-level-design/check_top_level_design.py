@@ -262,11 +262,14 @@ def check_map(text: str, base: str) -> list[Finding]:
             continue
         target = _link_target(links[0][1], base)
         if not os.path.isfile(target):
-            out.append(Finding(i + 1, "map_dead_link", links[0][1][:60], "the link resolves to nothing"))
+            out.append(Finding(i + 1, "map_dead_link", links[0][1][:60], "the link resolves to nothing — correct it "
+                                                                         "to the top-level design's path, or remove "
+                                                                         "the line if the top is gone"))
             continue
         if target in seen:
             out.append(Finding(i + 1, "map_duplicate", links[0][1][:60], f"a second line naming the top line "
-                                                                          f"{seen[target]} names"))
+                                                                          f"{seen[target]} names — keep the line that "
+                                                                          f"says what the top is, remove the other"))
         seen.setdefault(target, i + 1)
     if not titled:
         out.append(Finding(1, "map_title", "<empty>", "the map is empty — it opens with its title line"))
@@ -433,7 +436,8 @@ def _report(path: str, found: list[Finding], n_lines: int, as_json: bool, map_: 
         return 1 if found else 0
     if not found:
         what = ("the master map: a title line, then one line and one link per top-level design, each link resolving"
-                if map_ else "one continuous bridge document · closes · states only the design")
+                if map_ else "closes · sections in order · no word the gate refuses — whether each section is a bridge "
+                             "that states only the design is judged by a reader of the document")
         print(f"check_top_level_design: ✔ {path}\n   {n_lines} lines · {what}")
         return 0
     print(f"⛔ {path}  ({n_lines} lines)")
@@ -443,7 +447,11 @@ def _report(path: str, found: list[Finding], n_lines: int, as_json: bool, map_: 
     print(f"\n{len(found)} finding(s): " + " · ".join(f"{k} {v}" for k, v in kinds.most_common()))
     law = "rule 00-canonical-doc-paths" if map_ else "rule 00-top-level-design-is-an-lfp-rollup"
     print(("The master map holds its title and one line per top." if map_ else
-           "The top-level design states only the design.") + f" Fix the document, never the gate (law: {law}).")
+           "The top-level design states only the design. Where each removed thing goes: a state of construction to "
+           "the project's board; a history, a ruling or a replaced reading to the CHANGELOG.md beside the document; "
+           "detail past a bridge to the DESIGN.md it bridges, leaving a bridge and a link; a quote or a date out. A "
+           "flagged word in a sentence that states the design is reworded away.")
+          + f" Fix the document, never the gate (law: {law}).")
     return 1
 
 

@@ -268,7 +268,9 @@ def main() -> int:
     a = ap.parse_args()
     design = a.project if os.path.isfile(a.project) else os.path.join(a.project, "DESIGN.md")
     if not os.path.isfile(design) or os.path.basename(design) != "DESIGN.md":
-        print(f"⛔ check_design_covers_code: no DESIGN.md at {design} — NOTHING WAS CHECKED; this is not a pass.")
+        print(f"⛔ check_design_covers_code: no DESIGN.md at {design} — NOTHING WAS CHECKED; this is not a pass. A "
+              f"project that exists is given its design by the ground-truth skill, a new one by aios-artifacts from its "
+              f"stated intent; then run this again.")
         return 1
     extensions = SOURCE_EXT | {e if e.startswith(".") else "." + e for e in (x.lower() for x in a.ext)}
     r = check(design, extensions)
@@ -279,7 +281,8 @@ def main() -> int:
     if not r["uncovered"] and not r["shared_name"]:
         if r["code_files"]:
             print(f"check_design_covers_code: ✔ every code file under {r['root']} is named in {r['design']} or a page "
-                  f"it reaches — {r['code_files']} code file(s), {read}")
+                  f"it reaches — {r['code_files']} code file(s), {read}. Named is what code can see: whether each line "
+                  f"says why its file exists and what it connects to is judged by a reader of the pages")
         else:
             print(f"check_design_covers_code: ∅ no code file found under {r['root']} for {r['design']} to cover — "
                   f"0 code files, {read}")

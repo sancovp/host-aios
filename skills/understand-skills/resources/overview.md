@@ -190,7 +190,9 @@ When working with files in subdirectories, Claude Code automatically discovers s
 
 - No conditional loading (skills load when invoked or when description matches)
 - No cross-skill state (each skill invocation isolated)
-- No enforcement (skills suggest, don't control — use hooks for that)
+- No stop of its own — a skill gives the procedure and the required output schema, the layer a guard's stop checks; the
+  stop (a hook, a check at the turn's end, whatever the requirement needs) refuses where the output is missing or wrong
+  and tells the agent what to do
 
 ---
 

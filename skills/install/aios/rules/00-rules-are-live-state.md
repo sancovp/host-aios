@@ -37,8 +37,10 @@ PROCEDURE (every action, every session):[
 2. if yes → rewrite that rule now, AND every other rule that commands, describes or cites the same thing — the
    AIOS's own in a new release where THE AIOS RELEASES is bound
 3. find those rules by grepping the thing's name, its old name, and the name of anything deleted from it,
-   across the whole injected set — the rewritten file itself included — and re-read the rewritten file
-   whole · a tool whose behaviour changed makes every rule describing that behaviour one of them
+   across the whole injected set — the rewritten file itself included — then read each hit and judge whether it states
+   the thing (a grep finds candidates; a rule that states the thing in other words is found by reading the rules of its
+   topic), and re-read the rewritten file whole · a tool whose behaviour changed makes every rule describing that
+   behaviour one of them
 4. the rules, the registry, `DESIGN.md` and the tree move together, or they lie
 ]
 

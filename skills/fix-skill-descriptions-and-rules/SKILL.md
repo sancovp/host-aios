@@ -134,19 +134,28 @@ A rule written as title + story + law + why + trigger + examples is three things
 Run an independent verify after every split:
 
 1. **Preservation:** every instruction in the original is in the new rule or the skill — none dropped with the history.
-2. **INSTRUCTION-IN-SKILL hunt (the load-bearing check):** grep every skill the split produced for law markers — `MUST | NEVER | ALWAYS | DO NOT | forbidden | standing law | only … is` — and for each, check whether that constraint is ALSO in its rule. **Lives ONLY in the skill → it moved wrongly → put it back in the rule.** The classic trap: a law written as a quoted blockquote or buried inside a story gets carried off with the story.
+2. **INSTRUCTION-IN-SKILL hunt (the load-bearing check):** read every skill the split produced, with the original rule and the thin rule beside it, and find each constraint that lives only in the skill — a judgment, made by a reader who did not do the split; a grep for law markers (`MUST | NEVER | ALWAYS | DO NOT | forbidden | standing law | only … is`) points the reader at candidates and is never the verdict. **Lives ONLY in the skill → it moved wrongly → put it back in the rule.** The classic trap: a law written as a quoted blockquote or buried inside a story gets carried off with the story.
    - **Caveat — do NOT promote a procedure detail reachable via a resident trigger.** A `MUST` inside a dev-flow ("MUST update the docs when editing X") fires when the editing-X trigger points at the dev flow. Distinguish: **universal law moved → promote** vs **procedure detail reachable via trigger → leave.**
 3. **No dangling pointer:** every rule pointer resolves to an existing skill; a rule that was rewritten whole carries no pointer.
 
-### The ceiling — a mechanically-enforceable rule becomes a HOOK, not a rule
+### The ceiling — every requirement is guarded by a stack that ends as a stop that corrects
 
-Before writing the thin rule, ask: **is a violation programmatically detectable at a tool-call boundary?** If yes, the ceiling isn't a rule OR a skill — it's a **HOOK/script that enforces it** (scaffold-to-harness: rules are passive, scripts are active). E.g. `subagent-worktree-isolation` shouldn't ride on the agent remembering it — a `PreToolUse` hook matching the `Agent` tool can require/inject the worktree setup. The rule is the fallback until the hook exists; **a rule you could harness-enforce is a rule you are currently enforcing by hope.**
+Before writing the thin rule, think out its guard (`24-scaffold-to-harness`): a stack of contraptions made of whatever
+does the job. Ask what code can decide (a violation visible at a tool-call or a turn boundary), what only judgment can
+decide (a subagent, code that calls a model), and how that judgment's output is formed into a shape code can check (a
+skill's required schema, a report the agent fills out). The rule (the trigger and the order) and the skill (the
+procedure and the schema) stay as layers; the stack ends as a stop that runs when the thing is edited or done, refuses
+where it was not done right or in order, and tells the agent the right thing to do. E.g. `subagent-worktree-isolation`
+shouldn't ride on the agent remembering it — a `PreToolUse` hook matching the `Agent` tool can refuse the dispatch and
+say the setup to use, and that is one stack among the ones a requirement may need. **A rule with no stop under it is
+enforced by hope, and a stop with no rule or skill above it cannot tell the agent what to do.** A requirement whose
+stack is not built yet is a row of its project's board.
 
 **LOOK before you build — don't reinvent what the harness already provides.** Claude Code already ships the mechanism for many such rules: the `Agent` tool has a native `isolation: "worktree"` param, plus dedicated hook events `SubagentStart`/`SubagentStop` (matcher on agent type), `WorktreeCreate`/`WorktreeRemove`, and `InstructionsLoaded`. The enforcement is then a THIN guard on existing surface, never from-scratch machinery. Read the `understand-hooks` skill (29 events, 5 handler types) and check the native tool params FIRST — assuming a capability is absent without looking is the error.
 
 ### The sharpest cut — an internal-impulse trigger CANNOT be a skill
 
-A conditional WHEN only makes a valid skill if the condition is **observable** — something you DO (edit file Z, dispatch a repo-writing subagent, restart the daemon). If the thing that should fire the rule is an **internal impulse** — *the pull to ask before verifying, the urge to describe a status, the assumption you make before you catch it* — it CANNOT be a disclose-on-demand skill, because **nothing reliably fires it: the impulse is exactly what you won't notice in time.** Such guardrails stay **RESIDENT**.
+A conditional WHEN only makes a valid skill if the condition is **observable** — something you DO (edit file Z, dispatch a repo-writing subagent, restart the daemon). If the thing that should fire the rule is an **internal impulse** — *the pull to ask before verifying, the urge to describe a status, the assumption you make before you catch it* — it CANNOT be a disclose-on-demand skill, because **nothing reliably fires it: the impulse is exactly what you won't notice in time.** Such guardrails stay **RESIDENT** as the loaded layer, and their stack is thought out the same way: what the impulse leaves in the work (a question where a check was due, a status written as fact) is visible where the work is edited or done, and a stop there can refuse it and say what to do instead.
 
 Rule of thumb: skill-able triggers are **observable actions you take**; impulse guardrails catch **things you're about to get wrong without noticing** → resident.
 

@@ -54,14 +54,16 @@ as one line, and its closing line `> **END OF STATE FENCE**`. The check admits e
 closing line, and `CURRENT` names how many lines the fences hold that are still to be moved into the boards. It refuses
 a state mark — an `ASPIRATIONAL` mark, an `as built` statement, a `✅ MEASURED` or `⏳ AS OF` claim — outside every
 fence, naming each line, and an opening line with no closing line after it, naming where it opens. Lines inside a code
-block are not read for any of it. `CURRENT` means all of
-it holds; a project with no TOC rule passes or fails on its READ ORDER and its state alone. Exit 1 names each finding.
+block are not read for any of it. A mark is the part of the state code can see: each refusal says to read the passage,
+and a state worded without a mark is found by reading the design. `CURRENT` means all of
+it holds; a project with no TOC rule passes or fails on its READ ORDER and its state alone while its `DESIGN.md` is at
+most 500 lines, and past that the missing TOC rule is refused with how to make it. Exit 1 names each finding.
 
 ## NEXT
 
 - the check refuses the READ ORDER → rewrite it so it names each child design it lists, then run the check again
-- the check refuses a state mark outside every fence → fence the whole passage that holds it where it stands, every word
-  unchanged, then run the check again; it refuses a fence left open → write its closing line where its passage ends
+- the check refuses a state mark outside every fence → read the passage: where it holds a current state, fence the whole
+  passage where it stands, every word unchanged; where it only names the mark, reword it; then run the check again; it refuses a fence left open → write its closing line where its passage ends
 - the check names fenced state still to move, and the project is being worked on → the `state-file` skill: each fenced
   passage written as rows of its board, any state it needs defined with its dev flow; the fence is removed only once the
   state is reconciled and every intended thing is built as intended

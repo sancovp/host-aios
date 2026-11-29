@@ -1,6 +1,6 @@
 # Work is saved in the copy in use; code is changed in its own worktree; nothing is lost on any pull
 
-SCOPE:[binds the developer agent's own world — THE WORLD DIR, its repositories and its sessions — never a product's agents (a JobWorld seat or box, OM) or a customer's repositories, which follow their own product's design]
+SCOPE:[general, as every rule of this AIOS is: it binds every instance of everything the AIOS reaches · stated here as it holds in the developer agent's own world — THE WORLD DIR, its repositories and its sessions · a product's agents (a JobWorld seat or box, OM) and a customer's repositories hold the same law specialized by their own product's design, which states how it holds there and never exempts them]
 
 CONTEXT:[operational half of [[repo-canonicity-and-publishing]] (WHERE work lives = THE CANONICAL HOME, one hot home); this = HOW the hands that touch one checkout share it · extends [[subagent-worktree-isolation]] up to top-level sessions]
 PRINCIPLE:[**A MULTI-PROJECT REPOSITORY SHARES ONE `.git`/default branch/index/HEAD ACROSS ALL ITS SUBDIRS** · git ops (`add -A`, `commit`, `pull`, `push`, HEAD) are repo-global, not subdir-scoped · separate subfolders do NOT isolate — sessions in one checkout collide on git STATE · ⇒ sessions that share a checkout each commit only their own paths and never move its branch, and every change to code is made in a worktree of its own · this binds hardest where the canonical home holds many projects, which is the shape [[canonical-source-dirs]] LAW 0 describes]

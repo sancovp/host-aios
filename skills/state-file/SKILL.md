@@ -18,8 +18,8 @@ more than one board per identity in a dir · a states file in a dir with no `DES
 `--json` emits the findings as a machine-readable backlog.
 
 ⛔ **RUN IT BARE AND READ WHAT IT SAYS.** Piping returns the pipe's exit code, not the gate's.
-The output names the file, the line, the measure, the limit and the law; the exit code names
-none of those. A pass names every file it checked — a pass that does not name the board you meant
+The output names the file, the line, the measure, the limit, the law and the fix; the exit code
+names none of those. A pass names every file it checked — a pass that does not name the board you meant
 did not check it.
 **POINT IT AT THE BOARD YOU MEAN** — a relative or an absolute path: every argument is made absolute
 first, so the per-dir `DESIGN.md` check reads the board's own dir, whatever the cwd.
@@ -27,8 +27,9 @@ first, so the per-dir `DESIGN.md` check reads the board's own dir, whatever the 
 ⇒ **A rule that binds to a gate must CARRY the gate** — rules 28 and 28b bind to this one, so it
 ships here rather than being reached for. ⛔ **NOT rule 29.** 29 governs POINTERS (*every row
 carries a path*) and this gate never checks whether a row's pointer RESOLVES; claiming 29 binds
-here would advertise a detection that does not exist. Whether it should is an open board question. ([[24-scaffold-to-harness]]: a gate adds
-DETECTION, never authority — the rules bind whether or not it runs.)
+here would advertise a detection that does not exist. Whether it should is an open board question. ([[24-scaffold-to-harness]]: the rules bind
+whether or not it runs; this script is the code layer of the board's guard, and the stop that runs it refuses with the
+fix.)
 
 ## THE TWO BOARDS — one per identity (rule 28)
 

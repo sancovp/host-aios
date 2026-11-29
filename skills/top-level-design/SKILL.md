@@ -20,7 +20,8 @@ python3 "${CLAUDE_SKILL_DIR}/check_top_level_design.py" --map        # the map a
 python3 "${CLAUDE_SKILL_DIR}/check_top_level_design.py" --map <map>  # a map at that path
 ```
 
-On a top-level design it REFUSES, naming the line, the kind and the reason: a section number repeated or out of order ·
+On a top-level design it REFUSES — naming the line, the kind and the reason, and where each removed thing goes — what
+code can see of: a section number repeated or out of order ·
 a last line that is not `AND THAT'S THE ARCHITECTURE.` · an opening that does not say what the document is, how to
 read it, how to change it and where progress lives · a date · a quote or the user's name · a replaced, superseded or
 corrected reading · the document's or the system's history · a patch block · a moved stub · a state-of-construction

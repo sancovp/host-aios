@@ -22,9 +22,12 @@ where it stands, between the fence's opening line `> **WARNING: STATE MENTIONED 
 line `> **END OF STATE FENCE**`. `--check` admits every line from an opening line to its closing line, and names how
 many lines the fences hold that are still to be moved into the boards; it refuses a state mark — `ASPIRATIONAL`, an
 `as built` statement, a `✅ MEASURED` or `⏳ AS OF` claim — outside every fence, naming each line, and an opening
-line with no closing line after it. Lines inside a code fence are not read for it.
+line with no closing line after it. Lines inside a code fence are not read for it. The marks are the part of the state
+law code can see, and each refusal says to read the passage: whether a passage holds a current state is a judgment, and
+state worded without a mark is found by a reader of the design, never by this script.
 
-<project_dir> defaults to the current directory. A project with no TOC rule is checked for its READ ORDER alone.
+<project_dir> defaults to the current directory. A project with no TOC rule is checked for its READ ORDER alone while its
+DESIGN.md is at most TOC_OWED_AT lines; past that, `--check` refuses the missing TOC rule and says how to make it.
 """
 import os
 import re
@@ -44,6 +47,7 @@ FENCE_OPEN = ("> **WARNING: STATE MENTIONED IN DESIGN.MD -- NOT ALLOWED IN DESIG
               "INTENDED. DO NOT SKIP THIS.**")
 FENCE_CLOSE = "> **END OF STATE FENCE**"
 STATE_MARK = re.compile(r"ASPIRATIONAL|\bAS BUILT\b|\b[Aa]s built\b|✅ MEASURED|⏳ AS OF")
+TOC_OWED_AT = 500   # rule design-docs-keep-a-toc: a DESIGN.md past ~500 lines keeps a TOC rule
 
 SKELETON = """# DESIGN.md — THE TABLE OF CONTENTS (and where each current answer lives)
 
@@ -173,7 +177,8 @@ def check_read_order(project):
     exempt = [os.path.normpath(n).replace(os.sep, "/") for n in names]
     for n in exempt:
         if not os.path.isdir(os.path.join(project, n)):
-            findings.append(f"its `{ARCHIVE_LINE}` line names `{n}/`, which is not a folder beneath it")
+            findings.append(f"its `{ARCHIVE_LINE}` line names `{n}/`, which is not a folder beneath it — correct the "
+                            f"path to the folder that exists, or remove the name (`none` when no folder remains)")
     kids = children(project, exempt)
     for kid in kids:
         if kid not in section:
@@ -215,22 +220,32 @@ def main():
     design = os.path.join(project, "DESIGN.md")
     rule = os.path.join(project, ".claude", "rules", "design_toc.md")
     if not os.path.isfile(design):
-        print(f"design_toc: no DESIGN.md at {design} — nothing done", file=sys.stderr)
+        print(f"design_toc: no DESIGN.md at {design} — nothing done. Give the project one first: the ground-truth "
+              f"skill where the project exists, the design-md skill from its stated intent where it is new; then run "
+              f"this again", file=sys.stderr)
         return 2
     if "--check" in sys.argv:
         findings, kids = check_read_order(project)
         outside, inside, opened = check_state(open(design, encoding="utf-8").read())
         for line in outside:
-            findings.append(f"it holds a current state outside every state fence — fence the passage where it stands, "
-                            f"then move it into the boards (rule 26-canonical-design): {line}")
+            findings.append(f"this line carries a state mark outside every state fence — read its whole passage: if it "
+                            f"holds a current state, fence the passage where it stands, every word unchanged, and move "
+                            f"it into the boards when the project is next worked (rule 26-canonical-design); if it only "
+                            f"names the mark and states no current state, reword it so the mark does not appear: {line}")
         if opened is not None:
             findings.append(f"its state fence opened at L{opened} has no `{FENCE_CLOSE}` after it — close the fence "
                             f"where its passage ends (rule 26-canonical-design)")
         toc = "no TOC rule: checked for its READ ORDER alone"
+        size = len(open(design, encoding="utf-8").read().splitlines())
+        if not os.path.isfile(rule) and size > TOC_OWED_AT:
+            findings.append(f"DESIGN.md has {size} lines and no `.claude/rules/design_toc.md` — run python3 "
+                            f"{os.path.abspath(__file__)} {project} --init and add the table's first rows "
+                            f"(rule design-docs-keep-a-toc)")
         if os.path.isfile(rule):
             text = open(rule, encoding="utf-8").read()
             if BEGIN not in text or END not in text:
-                findings.append(f"TOC markers missing in {rule}")
+                findings.append(f"TOC markers missing in {rule} — restore the two lines `{BEGIN}` and `{END}` where the "
+                                f"generated block goes, or delete the rule and run with --init; then regenerate")
             else:
                 inner = text.split(BEGIN, 1)[1].split(END, 1)[0]
                 if BEGIN + inner + END != build(design):
@@ -254,7 +269,8 @@ def main():
         print(f"design_toc: created {rule}")
     text = open(rule, encoding="utf-8").read()
     if BEGIN not in text or END not in text:
-        print(f"design_toc: TOC markers missing in {rule} — nothing written", file=sys.stderr)
+        print(f"design_toc: TOC markers missing in {rule} — nothing written. Restore the two lines `{BEGIN}` and "
+              f"`{END}` where the generated block goes, or delete the rule and run with --init", file=sys.stderr)
         return 2
     before, rest = text.split(BEGIN, 1)
     _inner, after = rest.split(END, 1)

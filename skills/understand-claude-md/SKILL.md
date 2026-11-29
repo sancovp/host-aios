@@ -14,7 +14,7 @@ Pure CLAUDE.md — no external systems.
 ## What's Here
 
 - What CLAUDE.md gives/doesn't give you
-- Key insight: prompts hope, hooks enforce
+- Key insight: a line states a requirement; a guard holds it — a stack of whatever does the job, ending as a stop that corrects
 - Best practices
 
 **Read `reference.md`** for full details.

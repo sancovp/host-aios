@@ -48,7 +48,8 @@ GATE:[THE TOP-LEVEL-DESIGN GATE ships with this AIOS — the `top-level-design` 
 binding — and refuses a section number repeated or out of order · a missing closing line · an opening that does not
 state what the document is, how to read it, how to change it and where progress lives · a date · a quote or the user's
 name · a replaced or superseded reading · history · a patch block · a moved stub · a state-of-construction word · a
-section grown past a bridge · `--map <the map>` checks the map itself, refusing a line with no link, a link that
+section grown past a bridge — the words and shapes of these that code can see, each refusal saying where the removed
+thing goes; the same faults worded otherwise are found by a reader of the document · `--map <the map>` checks the map itself, refusing a line with no link, a link that
 resolves to nothing, a line over 200 characters, two lines naming one top and any text that is not a line · run it
 bare after any edit and before any commit touching a top-level design or the map, and read what it says · `hook.py`
 beside it runs the same check on every Edit/Write to any top the map names (else the bound one), installed in the

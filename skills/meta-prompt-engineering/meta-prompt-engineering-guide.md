@@ -102,7 +102,9 @@ You now know the modes and the provenance types. The control system is: choose a
 
 ### Gates (output checks)
 
-After any mode, lift the output and measure:
+After any mode, lift the output and measure. Each line's provenance (mirror, context, completion, attractor, tail echo,
+novelty) is decided by judgment — a reader other than the writer, or code that calls a model — returned as one label per
+line; code then computes the ratios below from those labels and applies any gate:
 - `mirror_ratio` — % traceable to input. High = sycophancy.
 - `novelty` — information absent from all input. High = real work.
 - `context_depth` — how many prior turns contributed. High = deep synthesis.

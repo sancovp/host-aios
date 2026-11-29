@@ -179,7 +179,7 @@ the host's · `{{OPEN_LIST}}` = the file where the project keeps its open questi
 
 | call | what it does |
 |---|---|
-| `goal_check.py <goal>` | prints each condition `open` or `met`; EXIT 0 all met · 2 conditions open · 1 REFUSED |
+| `goal_check.py <goal>` | prints each condition `open` or `met`; EXIT 0 all met · 2 conditions open, named with what to do · 1 REFUSED, each refusal naming what broke |
 | `goal_check.py <goal> --record C<n> <file>` | records a met condition: the proof file (relative to the goal file's dir) and its sha256 |
 | `goal_check.py <goal> --add "<condition>"` | adds a condition the design requires and §2 lacked |
 
@@ -194,8 +194,9 @@ a row not of the form `| R<n> | <the deliverable> | <a cell per stage> |`, or re
 one of its rows dropped or its deliverable reworded · a `—` the base copy set, changed · every condition met, or C1
 met, while a cell of the table is blank. A row added is allowed. Every run on a goal file prints a short block headed `AIOS MARKDOWN SYSTEM` — read a file whole with Read, change it only with Write
 and Edit, a design holds the final state only, the current state only in the boards, the read-order check and the
-state-file gate run bare, prose judged by reading it, C2 and C6 closed by a fresh reader — so the checker is the one
-helper a goal needs. Run it bare and read what it says.
+state-file gate run bare, prose judged by reading it, C2 and C6 closed by a fresh reader. The checker is the code
+layer of a goal's guard — it decides what code can see about the table and its proofs; whether a cell's proof shows
+what it claims is judged by reading it, and C2 and C6 by a fresh reader. Run it bare and read what it says.
 
 ## THE RESPONSE FORMAT
 

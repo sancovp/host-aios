@@ -24,9 +24,9 @@ symbols this table defines.
 | 2 | `▣` | `A → B` | unopened morphism | ⛔ **NOT A MOVE — THE FAILURE.** Running 1..13 at ONE increment: a task chain wrapped in liturgy. It is listed because it is the thing to recognize, never a step to take |
 | 3 | `⇶` | `A→1→2→3→B` | open morphism | PARTS, never a summary. The arrow opened into its derivation — a summary spent as the source is this station skipped |
 | 4 | `⫇` | `⊆` | monotone refinement | `Info(Sₙ) ⊆ Info(Sₙ₊₁)` — each pass ADDS and never loses INFORMATION. Nothing it said or did is dropped on the way up; its text may be cut, merged or reworded (opened below) |
-| 5 | `⩕` | `+1` | local witnesses | each part carries its OWN check, and **the verdict is never the runner's** |
+| 5 | `⩕` | `+1` | local witnesses | each part carries its OWN check, made of whatever can decide it — code where code can, a judge where only judgment can, its output in a shape code reads — and **the verdict is never the runner's** |
 | 6 | `≗` | `F(x) = x` | closure / LFP | the pass stops changing it — run up from empty until it stops. A closure is self-ANSWERING, which is not self-GRANTING |
-| 7 | `⊩` | `⊢` or `⊬` (written `⊢`&#124;`⊬`) | admissibility | **THE GATE.** The existence of a fixpoint licenses nothing. A `⊬` is KEPT, never dressed as `⊢` |
+| 7 | `⊩` | `⊢` or `⊬` (written `⊢`&#124;`⊬`) | admissibility | **THE GATE.** The existence of a fixpoint licenses nothing. A `⊬` is KEPT, never dressed as `⊢`, and a gate that returns one stops the work there and says what to redo, and how |
 | 8 | `⫤` | `⊨` | bijective reconstruction | it maps back, BOTH directions, nothing left over |
 | 9 | `⩭` | `X ≅ X` | automorphism | same same but different. **ITS TEST, and what separates it from 8:** 8 asks *did it map back* — one round trip, nothing left over. 9 asks *is the thing that came back the SAME KIND as what went in, under a CHANGE* — swap an element for another of its type, re-run, and the structure must be unmoved. `⊬` at 9 = the round trip held for the instance you tried and breaks for a sibling |
 | 10 | `⊚` | `E(you)=you` | reify | the operation becomes a CITIZEN of its domain |

@@ -18,6 +18,7 @@ Pure Claude Code hooks — no external systems.
 - Skill/agent-scoped hooks
 - The metahook pattern (state across hooks)
 - Architecture enforcement
-- Exit code 2 blocking behavior
+- A hook as the closing stop of a guard: it refuses (exit code 2, a deny decision) where a thing was not done right or
+  in order, and says what to do instead; what stands beneath it is whatever the requirement needs (`24-scaffold-to-harness`)
 
 **Read `reference.md`** for full details.

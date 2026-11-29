@@ -28,7 +28,7 @@ INSTRUCTION = (
     "Before you act on this request, name its mode. DEV — it asks to fix, add, change or improve a project that exists: "
     "open the `how-to-develop-a-project` skill first. WORK — it asks to make, produce or do something with a project: "
     "call that project's starting skillchain, which its CLAUDE.md names. Anything that will live in a folder of its own "
-    "— a tool, a program, a project, any piece of work bigger than one file — is a new project: open `aios-artifacts` "
+    "— a tool, a program, a project — is a new project: open `aios-artifacts` "
     "before that folder's first file, and make it there. A new project is WORK, whatever it is made of, its code "
     "included: DEV is only for a project that already exists. Then write "
     "your MODE LINE — `MODE: DEV or WORK · <the project> · <where you work> · GOAL: <this request in one line>` — into "

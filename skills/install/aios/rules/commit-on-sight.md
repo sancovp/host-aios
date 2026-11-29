@@ -1,6 +1,6 @@
 # COMMIT ON SIGHT — never report uncommitted work, commit it
 
-SCOPE:[binds the developer agent's own world — THE WORLD DIR, its repositories and its sessions — never a product's agents (a JobWorld seat or box, OM) or a customer's repositories, which follow their own product's design]
+SCOPE:[general, as every rule of this AIOS is: it binds every instance of everything the AIOS reaches · stated here as it holds in the developer agent's own world — THE WORLD DIR, its repositories and its sessions · a product's agents (a JobWorld seat or box, OM) and a customer's repositories hold the same law specialized by their own product's design, which states how it holds there and never exempts them]
 
 TRIGGER:[any `git status` showing modified/untracked files · any unpushed commit · about to write
 or say the words "uncommitted" / "not committed" / "not yet committed" / "untracked" / "not

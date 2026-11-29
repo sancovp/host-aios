@@ -60,5 +60,6 @@ is reached, is pending, is disabled or was changed · a date, an incident or a r
 evidence of what a system does or of where anything stands]
 GATE:[the `state-file` skill's `check_state_files.py`, `python3 <its folder>/check_state_files.py <project>/.claude/rules/<name>_states.md` — ships
 with this AIOS, beside the skill that authors what it checks; a relative or absolute board path both work ·
-fails prose sections and essay cells · run it BARE and read its OUTPUT, never only its exit code · with NO
+fails prose sections and essay cells, each with its fix · a short cell holding a note, a date or a status is beyond
+what it can see, and is found by a reader of the board · run it BARE and read its OUTPUT, never only its exit code · with NO
 argument it refuses (`NOTHING WAS CHECKED — 0 files`, exit 1), which is not a pass]

@@ -123,7 +123,8 @@ def main() -> int:
     try:
         print(check(session_cwd()))
     except Exception as e:                                  # the hook never refuses a session
-        print(f"host AIOS: the check could not run — {type(e).__name__}: {e}")
+        print(f"host AIOS: the check could not run — {type(e).__name__}: {e}. Run it by hand (python3 check.py from "
+              f"the plugin's hooks folder) and report this line to the package's development")
     return 0
 
 

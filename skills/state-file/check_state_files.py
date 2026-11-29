@@ -192,6 +192,32 @@ def check(path: str) -> list[dict]:
     return out
 
 
+# What to do about each kind of finding, so the gate's refusal tells the agent the right thing to do and not only that
+# something is wrong. Whether a short cell holds a note, a date or a status instead of a mark or a pointer is beyond
+# what this code can see: a reader of the board decides it.
+FIX = {
+    "unreadable": "make the file readable (its path, its permissions), then run this again",
+    "no_table": "add one table per type of deliverable the file tracks — columns the states its dev flow states, a row "
+                "per deliverable, `●` on each state reached; notes go to the project's scratchpad rule and design to "
+                "DESIGN.md, and a file that is only notes is deleted",
+    "preamble_too_long": "cut the header to what the tables are and a pointer to the design; move the explanation into "
+                         "the DESIGN.md or the dev flow that owns it",
+    "appended_prose": "give each `## ` heading its table, or move the prose under it to the DESIGN.md that owns the "
+                      "feature, the diagram rules or the top-level design",
+    "trailing_prose": "move the prose after the last row: design to DESIGN.md, notes of undone work to the project's "
+                      "scratchpad rule, history to CHANGELOG.md",
+    "notes_column": "remove the notes column; each note goes to the project's scratchpad rule as a command",
+    "phase_as_value": "replace the one state column with one column per state, named in the table's phases line with "
+                      "its dev flow, and mark `●` under every state each row has reached",
+    "cell_count": "give the row one cell per header column, each mark under the state it reached",
+    "essay_cell": "replace the cell's text with a pointer — the path of the design, doc or commit that holds it",
+    "many_per_dir": "fold the extra boards into the dir's DEV board and its WORK board, their rows the lanes",
+    "no_design": "write the dir's DESIGN.md through the design-md skill, or move these notes to the scratchpad rule",
+    "no_stack": "draw the stack in `.claude/rules/21-architecture-diagrams.md` through the archi-diagram skill, from "
+                "the DESIGN.md",
+}
+
+
 def findings_for_backlog(rows: list[tuple[str, list[dict]]], base: str) -> list[dict]:
     """Shape them as a machine-readable backlog — stable ids, and TEXT you can copy
     straight at an agent."""
@@ -205,13 +231,12 @@ def findings_for_backlog(rows: list[tuple[str, list[dict]]], base: str) -> list[
                 "title": f"{os.path.basename(path)}: {p['kind'].replace('_', ' ')}",
                 "text": (
                     f"{rel} violates rule 28: {p['detail']}.\n\n"
+                    f"The fix: {FIX.get(p['kind'], 'reshape the file into workflow tables')}.\n\n"
                     f"A `_states` rule is N TABLES, each the process by which one type of "
                     f"deliverable is produced: its columns that process's general states, stated "
                     f"once in its dev flow; its rows the deliverables, every state each has "
                     f"reached marked, a row never removed for having reached its last state. "
-                    f"Re-shape it: keep the tables, "
-                    f"move prose to the DESIGN.md that owns the feature (or the diagram "
-                    f"rules), and replace every essay cell with a POINTER. Then re-run "
+                    f"Then re-run "
                     f"`python3 <the state-file skill's folder>/check_state_files.py <board>`."),
                 "detail": {"path": rel, **{k: v for k, v in p.items() if k != "detail"}},
             })
@@ -301,7 +326,7 @@ def main() -> int:
 
     if a.json:
         print(json.dumps(findings_for_backlog(rows, base), indent=2))
-        return 0
+        return 1 if rows else 0
 
     if not rows:
         print(f"check_state_files: {len(targets)} file(s), all workflow tables ✔")
@@ -312,6 +337,7 @@ def main() -> int:
         print(f"\n⛔ {_shown(path, base)}")
         for p in probs:
             print(f"   · {p['kind']}: {p['detail']}")
+            print(f"     fix: {FIX.get(p['kind'], 'reshape the file into workflow tables')}")
     print(f"\n{len(rows)} of {len(targets)} state file(s) deformed. "
           f"A _states rule is N TABLES — one per WORKFLOW TYPE (rule 28).")
     return 1

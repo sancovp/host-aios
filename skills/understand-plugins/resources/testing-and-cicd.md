@@ -157,7 +157,7 @@ jobs:
         run: |
           # Commands have .md extension
           for f in .claude/commands/*.md; do
-            test -f "$f" || exit 1
+            test -f "$f" || { echo "missing $f — create it with its name and description frontmatter"; exit 1; }
           done
 
       - name: Validate agent files
@@ -199,7 +199,7 @@ jobs:
         run: |
           for cmd in .claude/commands/*.md; do
             # Check frontmatter
-            head -n 1 "$cmd" | grep -q "^---" || exit 1
+            head -n 1 "$cmd" | grep -q "^---" || { echo "$cmd: its frontmatter must open with --- on line 1; add it, then commit again"; exit 1; }
             # Check description
             grep -q "^description:" "$cmd" || exit 1
           done
@@ -214,8 +214,8 @@ jobs:
 
       - name: Check for TODOs
         run: |
-          if grep -r "TODO" .claude/; then
-            echo "ERROR: TODOs found in plugin"
+          if grep -rn "TODO" .claude/; then
+            echo "ERROR: TODOs found in plugin (listed above) — do each, or move it to the project's notes as a command"
             exit 1
           fi
 ```
@@ -232,7 +232,7 @@ echo "Validating plugin components..."
 COMMANDS_CHANGED=$(git diff --cached --name-only | grep "\.claude/commands/.*\.md")
 for cmd in $COMMANDS_CHANGED; do
   echo "Checking: $cmd"
-  head -n 1 "$cmd" | grep -q "^---" || exit 1
+  head -n 1 "$cmd" | grep -q "^---" || { echo "$cmd: its frontmatter must open with --- on line 1; add it, then commit again"; exit 1; }
 done
 
 # Validate agents

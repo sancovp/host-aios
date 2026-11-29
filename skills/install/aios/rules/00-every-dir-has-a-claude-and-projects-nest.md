@@ -2,7 +2,7 @@
 
 <docsys kind="scaffold" role="law"/>
 
-SCOPE:[binds the developer agent's own world — THE WORLD DIR, its repositories and its sessions — never a product's agents (a JobWorld seat or box, OM) or a customer's repositories, which follow their own product's design]
+SCOPE:[general, as every rule of this AIOS is: it binds every instance of everything the AIOS reaches · stated here as it holds in the developer agent's own world — THE WORLD DIR, its repositories and its sessions · a product's agents (a JobWorld seat or box, OM) and a customer's repositories hold the same law specialized by their own product's design, which states how it holds there and never exempts them]
 
 ## LAW 1 — ONE project dir per project; sub-parts NEST inside it; never siblings in THE WORLD DIR
 

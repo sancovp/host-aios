@@ -92,7 +92,9 @@ def main() -> int:
             where = (f"the master map at {from_map} names no top-level design that exists" if from_map else
                      f"no master map, and no user_info.md binding THE TOP-LEVEL DESIGN above {path} or the working "
                      "directory")
-            print(f"⚠ the top-level-design gate found {where}, so this edit is not checked", file=sys.stderr)
+            print(f"⚠ the top-level-design gate found {where}, so this edit is not checked. Make it checked: give the "
+                  f"top its line on the master map, or bind THE TOP-LEVEL DESIGN in the installation's user_info.md",
+                  file=sys.stderr)
             return 1
         if not any(is_the_design(path, t) for t in tops):
             return 0
@@ -132,7 +134,10 @@ def main() -> int:
     else:
         print("\nThe top-level design states only the design: no date, no quote, no replaced reading, no "
               "history, no patch block, no moved stub, no state of construction, no detail past a bridge. "
-              "Rewrite the edit so it states the design itself (law: rule 00-top-level-design-is-an-lfp-rollup).",
+              "Rewrite the edit so it states the design itself, and put what you removed where it belongs: a state "
+              "of construction in the project's board; a history, a ruling or a replaced reading in the CHANGELOG.md "
+              "beside this document; detail in the DESIGN.md this section bridges, leaving a bridge and its link "
+              "(law: rule 00-top-level-design-is-an-lfp-rollup).",
               file=sys.stderr)
     return 2
 
