@@ -1,0 +1,24 @@
+{
+  "name": "project",
+  "extends": "base",
+  "what": "an AIOS that is a project — it has a DESIGN.md",
+  "applies": {"has": "DESIGN.md"},
+  "expects": [
+    {"path": "DESIGN.md", "kind": "design-md",
+     "why": "the one design of the project, opening with its READ ORDER (rule 26-canonical-design)"},
+    {"path": "CHANGELOG.md", "kind": "changelog",
+     "why": "what changed, what it replaced and why, beside the design (rule 26-canonical-design)"},
+    {"path": ".claude/rules/*states.md", "kind": "states", "min": 1,
+     "why": "its board: where everything stands, as rows at their states (rule 28-distributed-state)"},
+    {"path": ".claude/rules/20-dir-tree.md", "kind": "rule",
+     "why": "every folder of it and what the folder is for (rule 00-the-work-loop, THE TREE)"},
+    {"path": ".claude/rules/21-architecture-diagrams.md", "kind": "arch-map",
+     "why": "its stack drawn from the design, every dev flow placed on it (rule 23-architecture-layer)"},
+    {"path": ".claude/rules/22-seq-*.md", "kind": "dev-flow", "min": 1,
+     "why": "the procedures its work runs, one per feature (rules 22-activity-flow and 28b)"},
+    {"path": ".claude/rules/design_toc.md", "kind": "design-toc", "when": {"lines_over": ["DESIGN.md", 500]},
+     "why": "a DESIGN.md past 500 lines keeps a table of contents (rule design-docs-keep-a-toc)"},
+    {"path": ".claude/rules/*_scratchpad.md", "kind": "scratchpad", "optional": true,
+     "why": "its notes of undone work, made the moment it has a note (the host scratchpad's rule 1)"}
+  ]
+}
