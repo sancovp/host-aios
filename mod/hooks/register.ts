@@ -325,6 +325,364 @@ async function loadContent($: any): Promise<Content | null> {
   return content
 }
 
+// ─── THE WRITE STEP: a folder's instructions loaded when a shell command writes into it ───
+// Claude Code loads a folder's CLAUDE.md and rules when Read, Write or Edit touches a file there, and only beneath the
+// session's root. A file written by Bash — a redirect, tee, sed -i, cp, mv, or Python, Node or Perl code that opens a
+// file for writing — loads nothing. This step finds the paths a command writes, and before the command runs hands the
+// model every CLAUDE.md and rule of those folders, and of every folder above them, that the session does not hold yet.
+// It also covers Read, Write and Edit outside the session's root, where Claude Code itself loads nothing.
+
+export type Seg = { words: string[]; heredocs: string[]; redirects: string[] }
+
+// the shell command cut into simple commands, quotes removed, each with its redirect targets and here-document bodies
+export function shellParse(cmd: string): Seg[] {
+  const segs: Seg[] = []
+  let seg: Seg = { words: [], heredocs: [], redirects: [] }
+  let word: string | null = null
+  let redirectNext = false
+  let skipNext = false
+  const pending: { delim: string; seg: Seg }[] = []
+  const endWord = () => {
+    if (word === null) return
+    if (skipNext) skipNext = false
+    else if (redirectNext) {
+      seg.redirects.push(word)
+      redirectNext = false
+    } else seg.words.push(word)
+    word = null
+  }
+  const endSeg = () => {
+    endWord()
+    if (seg.words.length || seg.redirects.length || seg.heredocs.length) segs.push(seg)
+    seg = { words: [], heredocs: [], redirects: [] }
+  }
+  let i = 0
+  while (i < cmd.length) {
+    const c = cmd[i]
+    if (c === '\n') {
+      endSeg()
+      i++
+      while (pending.length) {
+        const { delim, seg: owner } = pending.shift()!
+        const lines: string[] = []
+        while (i < cmd.length) {
+          const nl = cmd.indexOf('\n', i)
+          const line = nl === -1 ? cmd.slice(i) : cmd.slice(i, nl)
+          i = nl === -1 ? cmd.length : nl + 1
+          if (line.replace(/^\t+/, '') === delim) break
+          lines.push(line)
+        }
+        owner.heredocs.push(lines.join('\n'))
+      }
+      continue
+    }
+    if (c === ' ' || c === '\t') { endWord(); i++; continue }
+    if (c === '#' && word === null) { while (i < cmd.length && cmd[i] !== '\n') i++; continue }
+    if (c === "'") {
+      const j = cmd.indexOf("'", i + 1)
+      word = (word ?? '') + cmd.slice(i + 1, j === -1 ? cmd.length : j)
+      i = j === -1 ? cmd.length : j + 1
+      continue
+    }
+    if (c === '"') {
+      let j = i + 1
+      let s = ''
+      while (j < cmd.length && cmd[j] !== '"') {
+        if (cmd[j] === '\\' && j + 1 < cmd.length) { s += cmd[j + 1]; j += 2 } else s += cmd[j++]
+      }
+      word = (word ?? '') + s
+      i = j + 1
+      continue
+    }
+    if (c === '\\') { word = (word ?? '') + (cmd[i + 1] ?? ''); i += 2; continue }
+    if (c === '$' && cmd[i + 1] === '(') { endSeg(); i += 2; continue }
+    if (c === '`' || c === ';' || c === '|' || c === '&' || c === '(' || c === ')') {
+      if (c === '&' && cmd[i + 1] === '>') { endWord(); redirectNext = true; i += cmd[i + 2] === '>' ? 3 : 2; continue }
+      endSeg()
+      i++
+      continue
+    }
+    if (c === '<') {
+      endWord()
+      if (cmd.startsWith('<<<', i)) { skipNext = true; i += 3; continue }
+      if (cmd.startsWith('<<', i)) {
+        i += cmd[i + 2] === '-' ? 3 : 2
+        while (cmd[i] === ' ') i++
+        const m = /^(['"]?)([A-Za-z0-9_.-]+)\1/.exec(cmd.slice(i))
+        if (m) { pending.push({ delim: m[2], seg }); i += m[0].length }
+        continue
+      }
+      skipNext = true
+      i++
+      continue
+    }
+    if (c === '>') {
+      if (word !== null && /^\d$/.test(word)) word = null // the fd before the arrow: `2>`
+      endWord()
+      i += cmd[i + 1] === '>' || cmd[i + 1] === '|' ? 2 : 1
+      while (cmd[i] === ' ') i++
+      if (cmd[i] === '&') { i++; skipNext = true; continue } // `2>&1` names a descriptor, not a file
+      redirectNext = true
+      continue
+    }
+    word = (word ?? '') + c
+    i++
+  }
+  endSeg()
+  return segs
+}
+
+const INTERPRETERS = /^(python[0-9.]*|node|perl|ruby|deno|bun)$/
+const SHELLS = /^(bash|sh|zsh|dash)$/
+// a mode that writes is open()'s second argument or its mode=, never a letter of the path in its first
+const WRITES_IN_CODE = /open\s*\([^,)]*,\s*(mode\s*=\s*)?['"][^'"]*[wax+][^'"]*['"]|mode\s*=\s*['"][^'"]*[wax+]|write_text|write_bytes|writeFile|appendFile|createWriteStream|\.write\s*\(|shutil\.(copy|move)|os\.(rename|replace|remove|unlink|makedirs)|\.touch\s*\(|\.unlink\s*\(|\.rename\s*\(|open\s*\(\s*my\s|print\s*\{/
+const PATHLIKE = /^(~|\.{1,2})?\/?[\w.@+-]+(\/[\w.@+-]*)*$/
+
+function base(p: string): string {
+  const s = p.replace(/\/+$/, '')
+  return s.slice(s.lastIndexOf('/') + 1)
+}
+
+export function resolvePath(dir: string, p: string, home: string): string {
+  let s = p.startsWith('~/') || p === '~' ? home + p.slice(1) : p
+  if (!s.startsWith('/')) s = dir.replace(/\/+$/, '') + '/' + s
+  const out: string[] = []
+  for (const part of s.split('/')) {
+    if (part === '' || part === '.') continue
+    if (part === '..') out.pop()
+    else out.push(part)
+  }
+  return '/' + out.join('/')
+}
+
+// the string literals in a program's text that look like paths, when the text writes a file at all
+export function codeTargets(code: string): string[] | null {
+  if (!WRITES_IN_CODE.test(code)) return null
+  const found: string[] = []
+  for (const m of code.matchAll(/(['"])([^'"\n]{1,300})\1/g)) {
+    const s = m[2]
+    if (s.includes('://') || !PATHLIKE.test(s)) continue
+    if (s.includes('/') || /\.[A-Za-z0-9]{1,6}$/.test(s)) found.push(s)
+  }
+  return found
+}
+
+export type Plan = { targets: string[]; scripts: { path: string; dir: string }[] }
+
+// every path a command writes, absolute; and the program files it runs, whose text is read for writes of their own
+export function writeTargets(cmd: string, cwd: string, home: string, depth = 0): Plan {
+  const plan: Plan = { targets: [], scripts: [] }
+  let dir = cwd
+  const add = (p: string, at = dir) => {
+    if (!p || p.startsWith('/dev/') || p.startsWith('-')) return
+    plan.targets.push(resolvePath(at, p, home))
+  }
+  const fromCode = (code: string, at: string) => {
+    const t = codeTargets(code)
+    if (t === null) return
+    if (t.length === 0) plan.targets.push(resolvePath(at, '.', home) + '/.')
+    t.forEach(p => add(p, at))
+  }
+  for (const seg of shellParse(cmd)) {
+    seg.redirects.forEach(r => add(r))
+    let w = seg.words.slice()
+    while (w.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) w.shift()
+    while (w.length && /^(sudo|command|env|time|nohup|exec|xargs|nice)$/.test(base(w[0]))) w.shift()
+    if (!w.length) { seg.heredocs.forEach(h => fromCode(h, dir)); continue }
+    const name = base(w[0])
+    const args = w.slice(1)
+    const plain = args.filter(a => a !== '' && !a.startsWith('-')) // '' is macOS sed's empty backup suffix
+    if (name === 'cd') { dir = resolvePath(dir, args[0] ?? home, home); continue }
+    if (name === 'tee' || name === 'touch' || name === 'truncate' || name === 'rm' || name === 'mkdir') plain.forEach(a => add(a))
+    else if (name === 'cp' || name === 'mv' || name === 'install' || name === 'ln' || name === 'rsync') { if (plain.length >= 2) add(plain[plain.length - 1]) }
+    else if (name === 'sed' || name === 'gsed') {
+      if (args.some(a => /^-[a-zA-Z]*i/.test(a) || a.startsWith('--in-place'))) {
+        const hasE = args.some(a => a === '-e' || a === '-f')
+        const files = hasE ? plain.filter((a, k) => !['-e', '-f'].includes(args[args.indexOf(a) - 1])) : plain.slice(1)
+        files.forEach(a => add(a))
+      }
+    } else if (name === 'awk' || name === 'gawk') {
+      if (args.join(' ').includes('inplace')) plain.slice(1).forEach(a => add(a))
+    } else if (SHELLS.test(name)) {
+      const k = args.indexOf('-c')
+      if (depth < 3 && k !== -1 && args[k + 1]) {
+        const inner = writeTargets(args[k + 1], dir, home, depth + 1)
+        plan.targets.push(...inner.targets)
+        plan.scripts.push(...inner.scripts)
+      }
+      if (depth < 3) seg.heredocs.forEach(h => {
+        const inner = writeTargets(h, dir, home, depth + 1)
+        plan.targets.push(...inner.targets)
+        plan.scripts.push(...inner.scripts)
+      })
+      if (k === -1 && plain[0] && /\.(sh|bash|zsh)$/.test(plain[0])) plan.scripts.push({ path: resolvePath(dir, plain[0], home), dir })
+    } else if (INTERPRETERS.test(name)) {
+      const k = args.findIndex(a => a === '-c' || a === '-e' || a === '-E' || /^-[a-z]*e$/.test(a))
+      if (k !== -1 && args[k + 1] !== undefined) {
+        fromCode(args[k + 1], dir)
+        if (name === 'perl' && args.some(a => /^-[a-z]*i/.test(a))) args.slice(k + 2).filter(a => !a.startsWith('-')).forEach(a => add(a))
+      }
+      seg.heredocs.forEach(h => fromCode(h, dir))
+      const script = plain.find(a => /\.(py|js|mjs|cjs|ts|pl|rb)$/.test(a))
+      if (k === -1 && script) plan.scripts.push({ path: resolvePath(dir, script, home), dir })
+    } else {
+      seg.heredocs.forEach(h => fromCode(h, dir))
+    }
+  }
+  plan.targets = [...new Set(plan.targets)]
+  return plan
+}
+
+// the folders a written path's instructions come from: the folder it is written in (the path itself when it names a
+// folder), and every folder above it
+export function foldersOf(target: string): string[] {
+  const start = target.endsWith('/.') ? target.slice(0, -2) : target.slice(0, target.lastIndexOf('/')) || '/'
+  const out: string[] = []
+  let d = start
+  while (true) {
+    out.push(d)
+    if (d === '/' || d === '') break
+    d = d.slice(0, d.lastIndexOf('/')) || '/'
+  }
+  return out
+}
+
+// what each agent already holds: the instruction files of the session's start, those Claude Code loaded since, and
+// those this step handed it
+const held = new Map<string, Set<string>>()
+
+function heldBy(agent: string): Set<string> {
+  let s = held.get(agent)
+  if (!s) {
+    s = new Set(contextFiles)
+    held.set(agent, s)
+  }
+  return s
+}
+
+const RULES_DEPTH = 3
+// what one result carries at most; Claude Code keeps only a head and a path of what passes 200,000 characters
+const HANDED_CAP = 150_000
+
+async function realOf($: any, p: string): Promise<string | null> {
+  try {
+    const st = await $.fs.stat(p, { resolve: true })
+    return String(st.realPath ?? p)
+  } catch {
+    return null
+  }
+}
+
+async function listRules($: any, d: string, depth: number, out: string[]): Promise<void> {
+  if (depth > RULES_DEPTH) return
+  let entries: any[] = []
+  try {
+    entries = await $.fs.list(d)
+  } catch {
+    return
+  }
+  for (const e of entries.slice().sort((a, b) => String(a.name).localeCompare(String(b.name)))) {
+    const p = d + '/' + e.name
+    let kind = e.kind
+    if (kind === 'other') {
+      try {
+        const st = await $.fs.stat(p, { resolve: true })
+        kind = st.isDirectory ? 'dir' : st.isFile ? 'file' : st.kind ?? 'file'
+      } catch {
+        continue
+      }
+    }
+    if (kind === 'dir') await listRules($, p, depth + 1, out)
+    else if (kind === 'file' && String(e.name).endsWith('.md')) out.push(p)
+  }
+}
+
+// a settings glob (`claudeMdExcludes`) as a matcher of absolute paths
+export function globMatcher(glob: string): RegExp {
+  let r = ''
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i]
+    if (c === '*' && glob[i + 1] === '*') {
+      if (glob[i + 2] === '/') { r += '(?:.*/)?'; i += 2 } else { r += '.*'; i += 1 }
+    } else if (c === '*') r += '[^/]*'
+    else if (c === '?') r += '[^/]'
+    else r += c.replace(/[.+^${}()|[\]\\]/g, '\\$&')
+  }
+  return new RegExp('^' + r + '$')
+}
+
+// the instruction files the session's settings keep out: `claudeMdExcludes` of the project's and the user's settings
+async function excludesOf($: any): Promise<RegExp[]> {
+  const home = String((await $.env.get('HOME')) ?? '')
+  const root = String(await $.session.root()).replace(/\/+$/, '')
+  const out: RegExp[] = []
+  for (const f of [root + '/.claude/settings.json', root + '/.claude/settings.local.json', home + '/.claude/settings.json']) {
+    try {
+      const list = JSON.parse(await $.fs.read(f)).claudeMdExcludes
+      if (Array.isArray(list)) list.forEach((g: unknown) => out.push(globMatcher(String(g))))
+    } catch {
+      // a settings file that is absent or unreadable excludes nothing
+    }
+  }
+  return out
+}
+
+// every instruction file of the folders, the written folder's own first, that this agent does not hold yet and the
+// session's settings do not keep out — the nearest first, so a cut for size never loses the folder written into
+async function unheld($: any, folders: string[], have: Set<string>): Promise<string[]> {
+  const out: string[] = []
+  const excludes = await excludesOf($)
+  const kept = (p: string) => !excludes.some(r => r.test(p))
+  for (const d of folders) {
+    const candidates = [d + '/CLAUDE.md', d + '/.claude/CLAUDE.md', d + '/CLAUDE.local.md']
+    const rules: string[] = []
+    await listRules($, (d === '/' ? '' : d) + '/.claude/rules', 0, rules)
+    for (const p of [...candidates, ...rules]) {
+      if (have.has(p) || out.includes(p) || !kept(p)) continue
+      if (!(await $.fs.exists(p))) continue
+      const real = await realOf($, p)
+      if (real && real !== p && (have.has(real) || out.includes(real) || !kept(real))) continue
+      out.push(p)
+    }
+  }
+  return out
+}
+
+type WriteRecord = { tool: string; agent?: string; targets: string[]; loaded: string[] }
+const writes: WriteRecord[] = []
+
+async function loadFor($: any, e: any, targets: string[]): Promise<string[]> {
+  if (!targets.length) return []
+  const agent = String(e.agentId ?? '')
+  const have = heldBy(agent)
+  const folders = [...new Set(targets.flatMap(foldersOf))]
+  const files = await unheld($, folders, have)
+  const context: string[] = []
+  const unshown: string[] = []
+  let size = 0
+  for (const p of files) {
+    let text = ''
+    try {
+      text = await $.fs.read(p)
+    } catch {
+      continue
+    }
+    have.add(p)
+    const real = await realOf($, p)
+    if (real) have.add(real)
+    if (!text.trim()) continue
+    if (size + text.length > HANDED_CAP) { unshown.push(p); continue }
+    size += text.length
+    context.push('Contents of ' + p + ' (an instruction file of a folder this command writes into, loaded by host-aios-mod because a ' + String(e.tool) + ' write loads none; it binds this work as if Claude Code had loaded it):\n\n' + text)
+  }
+  if (unshown.length) context.push('These instruction files of the folders this command writes into were left out of this result for size; read each with the Read tool before writing there again:\n' + unshown.map(p => '- ' + p).join('\n'))
+  if (context.length) {
+    writes.push({ tool: String(e.tool), agent: e.agentId, targets: targets.slice(0, 50), loaded: files })
+    await writeMirror($)
+  }
+  return context
+}
+
 // ─── THE MIRROR: what was sent, kept in memory and written whole ───
 
 type SectionRecord = { id: string; scope: string; sent: string; text: string }
@@ -374,6 +732,7 @@ function mirrorDoc(): Record<string, unknown> {
     context: { files: contextFiles, blocks: contextBlocks },
     attachments: [...attachments.values()],
     compactions,
+    instructions_loaded_for_writes: writes,
   }
 }
 
@@ -538,11 +897,48 @@ export const register: Register = on => {
       sent,
       text: capped(got.text ?? ''),
     })
+    // a nested instruction file Claude Code loaded on its own is held, so the write step never hands it over again
+    const loadedPath = (e as any).detail?.path ?? (e as any).detail?.filePath
+    if (String(e.type) === 'nested_memory' && loadedPath) heldBy(String(e.agentId ?? '')).add(String(loadedPath))
     await writeMirror($)
     if (o === DROP) return { text: null }
     if (o !== undefined) return { text: o }
     return got
   }).catch(($, e, next) => next(e))
+
+  // A SHELL WRITE — the instructions of every folder the command writes into, handed to the model with its result
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    const ran: any = await next(e)
+    if (ran.deny !== undefined) return ran
+    const cwd = await $.session.cwd()
+    const home = String((await $.env.get('HOME')) ?? '')
+    const plan = writeTargets(String((e as any).command ?? ''), cwd, home)
+    for (const s of plan.scripts) {
+      try {
+        const t = codeTargets(await $.fs.read(s.path))
+        if (t === null) continue
+        plan.targets.push(...(t.length ? t.map(p => resolvePath(s.dir, p, home)) : [resolvePath(s.dir, '.', home) + '/.']))
+      } catch {
+        // a script that cannot be read writes nothing this step can name
+      }
+    }
+    const context = await loadFor($, e, [...new Set(plan.targets)])
+    return context.length ? { ...ran, context: [...(ran.context ?? []), ...context] } : ran
+  }).catch(($, e, next) => next(e)) // replay-safe: a failure here never runs the command a second time
+
+  // A FILE TOOL OUTSIDE THE SESSION'S ROOT — where Claude Code loads no folder's instructions of its own
+  for (const tool of ['Read', 'Write', 'Edit', 'NotebookEdit']) {
+    on('tool.call', { tool }, async ($, e, next) => {
+      const ran: any = await next(e)
+      if (ran.deny !== undefined) return ran
+      const p = String((e as any).file_path ?? (e as any).notebook_path ?? '')
+      if (!p.startsWith('/')) return ran
+      const root = String(await $.session.root()).replace(/\/+$/, '')
+      if (p === root || p.startsWith(root + '/')) return ran
+      const context = await loadFor($, e, [p])
+      return context.length ? { ...ran, context: [...(ran.context ?? []), ...context] } : ran
+    }).catch(($, e, next) => next(e))
+  }
 
   // EACH COMPACTION — what the summarizer was told, and the conversation it left
   on('session.compact', async ($, e, next) => {
