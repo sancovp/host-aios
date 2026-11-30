@@ -1,15 +1,29 @@
 {
   "name": "base",
-  "what": "every AIOS — a folder carrying a devdir",
-  "applies": {"always": true},
+  "what": "every AIOS, and every part of a project — a folder's scaffold",
+  "applies": {
+    "always": true
+  },
   "expects": [
-    {"path": "CLAUDE.md", "kind": "claude-md",
-     "why": "every folder says what it is for (rule 00-every-dir-has-a-claude-and-projects-nest, LAW 2)"},
-    {"path": ".claude/rules", "dir": true,
-     "why": "the folder its rules load from (LAW 2; it may be empty)"},
-    {"path": ".claude/skills", "dir": true,
-     "why": "the folder its skills are listed from (LAW 2; it may be empty)"},
-    {"path": ".claude/agents", "dir": true,
-     "why": "the folder its agents are defined in (LAW 2; it may be empty)"}
+    {
+      "path": "CLAUDE.md",
+      "kind": "claude-md",
+      "why": "every folder says what it is for (rule 00-every-dir-has-a-claude-and-projects-nest, LAW 2)"
+    },
+    {
+      "path": ".claude/rules",
+      "dir": true,
+      "why": "the folder its rules load from (LAW 2; it may be empty)"
+    },
+    {
+      "path": ".claude/skills",
+      "dir": true,
+      "why": "the folder its skills are listed from (LAW 2; it may be empty)"
+    },
+    {
+      "path": ".claude/agents",
+      "dir": true,
+      "why": "the folder its agents are defined in (LAW 2; it may be empty)"
+    }
   ]
 }
