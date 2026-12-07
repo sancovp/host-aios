@@ -50,8 +50,10 @@ its folder on that line when it is evidence, generated output or a program's sou
 The same check on every Edit / MultiEdit / Write to any top the map names (else the bound one), and the map check on
 every edit of the map, before the write lands: an edit that adds a finding is refused; an edit that only removes
 findings passes, so a deformed document is repaired one edit at a time and a clean one stays clean. Install it in the
-project settings of the repository that holds a top-level design (the snippet is in `hook.py`'s docstring). It
-recognizes the same file in every worktree of that repository.
+user settings, so every session that writes a top is gated wherever it starts, and in the project settings of the
+repository that holds a top-level design, so a session started there without the user settings is gated too — the
+same entry in both, which Claude Code runs once (the snippet is in `hook.py`'s docstring). It recognizes the same file
+in every worktree of that repository.
 
 ## HOW TO REPAIR A FINDING — the one legal write
 

@@ -16,7 +16,8 @@ names a top, the hook says so on every edit (exit 1, which Claude Code shows and
 that cannot find its document checks nothing. A file in another checkout of the same repository — a worktree — is the same document
 when it sits at the same path inside the repository. Every other file passes untouched.
 
-INSTALL — in the project settings of the repository that holds the top-level design:
+INSTALL — in the user settings, so every session that writes a top is gated wherever it starts, and in the project
+settings of the repository that holds the top-level design, the same entry in both:
 
     {"hooks": {"PreToolUse": [{"matcher": "Edit|MultiEdit|Write",
         "hooks": [{"type": "command",

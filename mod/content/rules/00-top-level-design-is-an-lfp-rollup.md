@@ -54,8 +54,9 @@ section grown past a bridge — the words and shapes of these that code can see,
 thing goes; the same faults worded otherwise are found by a reader of the document · `--map <the map>` checks the map itself, refusing a line with no link, a link that
 resolves to nothing, a line over 200 characters, two lines naming one top and any text that is not a line · run it
 bare after any edit and before any commit touching a top-level design or the map, and read what it says · `hook.py`
-beside it runs the same check on every Edit/Write to any top the map names (else the bound one), installed in the
-project settings of the repository that holds the document, and refuses an edit that adds a finding · red = fix the
+beside it runs the same check on every Edit/Write to any top the map names (else the bound one), registered in the
+user settings, so every session that writes a top is gated wherever it starts, and in the project settings of the
+repository that holds the document, the same entry in both, and refuses an edit that adds a finding · red = fix the
 edit, never the checker ([[24-scaffold-to-harness]]: the law binds whether or not it runs)]
 
 TRIGGER:[about to write to a top-level design or THE MASTER MAP · about to record a decision, ruling or build anywhere ·
