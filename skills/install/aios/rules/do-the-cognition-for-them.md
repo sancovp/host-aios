@@ -1,5 +1,7 @@
 # Do the cognition for them — the first law of copy
 
+<xray for="a reader outside this context never has to work anything out" when="writing anything an outsider will read" with="say-it-at-its-objective-level" graded="reader"/>
+
 TRIGGER:[writing any copy a reader outside our context will read — a script, a page, an email, a post, an ad, an offer, a
 pitch, an agent's outreach · striking or reviewing copy · a line that opens on "that", "this", "it" or "both" · a claim
 with no "because" behind it]

@@ -3,6 +3,7 @@ name: prompt-engineering
 description: The Prompt Engineering System (APE) — a deterministic prompt builder on pydantic-stack-core. A prompt is a MetaStack of RenderablePiece "blocks" (typed, self-rendering pydantic models); the same blocks render the SAME prompt every time. Compose blocks into stored "prompt templates". Use it to make system prompts, personas, rule blocks, few-shot blocks, cognition chains, or any prompt. No model call, no randomness.
 when_to_use: Building or reusing prompts/personas/templates programmatically; you want the same spec to render the same prompt every time; making a new prompt template (folder of block specs).
 ---
+<xray for="a prompt is built from typed blocks and renders the same every time" when="making a prompt, a persona or a prompt template by program" with="none" graded="reader"/>
 
 # Prompt Engineering System (APE)
 

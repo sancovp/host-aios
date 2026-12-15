@@ -1,5 +1,7 @@
 # TALK TO YOURSELF IN THE IMPERATIVE
 
+<xray for="a note to oneself says what to do and when" when="writing anything to be read later" with="the-host-aios-scratchpad" graded="reader"/>
+
 TRIGGER:[about to write anything you will later read — a note, a comment, a ledger
 row, a realization · the moment something is understood]
 

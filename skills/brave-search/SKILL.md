@@ -2,6 +2,7 @@
 name: brave-search
 description: "Search the web using the Brave Search API, when a search must go through Brave rather than Claude Code's own web search. Needs a Brave Search API key in the environment variable BRAVE_API_KEY."
 ---
+<xray for="a web search goes through Brave when it must" when="a search has to use Brave rather than Claude Code's own" with="none" graded="reader"/>
 
 # Brave Search Skill
 

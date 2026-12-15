@@ -2,6 +2,7 @@
 name: how-to-develop-a-project
 description: WHEN a session is asked to fix, add, change or improve a project that exists, or a report from that project's work reaches it — open this skill before anything else and walk its ten steps, the same for every project, from the mode line and the design read to a version a fresh worker has proven, shipped and pulled back. A work session, asked to make or do something with a project, calls that project's own starting skillchain instead.
 ---
+<xray for="every development session takes the same ten steps, from its mode line to a shipped version" when="asked to fix, add, change or improve a project that exists" with="00-top-level-design-first · top-level-session-worktree" graded="test start_dev + test mode_lines"/>
 
 # how-to-develop-a-project — where every development session starts
 

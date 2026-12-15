@@ -2,6 +2,7 @@
 name: make-everything-better-gan
 description: "WHAT: get work reviewed by subagent THE RIGHT WAY — ONE comprehensive review, then fix, then show *USER*. WHEN: a substantial change is supposedly done — several subsystems or processes, a shared contract, a multi-stage run. Not for a small feature proven live, and never a second round after the fix pass."
 ---
+<xray for="a substantial change gets one full review, then its fixes" when="a substantial change is believed done" with="call-the-gan-when-you-think-youre-done · the-subagent-model" graded="reader"/>
 
 # make-everything-better-gan — how to get work reviewed
 

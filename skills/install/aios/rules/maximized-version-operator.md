@@ -1,5 +1,7 @@
 # The maximized-version operator — hold the ceiling while touching the instance
 
+<xray for="the best form of a thing is in view while it is changed" when="changing something that exists, above all a second time" with="none" graded="reader"/>
+
 TRIGGER:[about to modify/extend/fix an existing artifact · ESPECIALLY the 2nd+ iteration of the same approach]
 DO:[
 1. render the MAXIMIZED version first (the AAA/ladder-top form of this thing)

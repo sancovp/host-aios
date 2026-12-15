@@ -4,6 +4,7 @@ description: |
   WHAT: Claude Code hooks — 29 events, 5 handler types, metahook pattern
   WHEN: Understanding or creating hooks
 ---
+<xray for="what a hook can do at each event is known" when="making or reading a hook" with="24-scaffold-to-harness" graded="reader"/>
 
 # Understand Hooks
 

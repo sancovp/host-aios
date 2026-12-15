@@ -1,5 +1,7 @@
 # 00 — THE READ IS SCOPED TO THE WORK (the top found through the master map; its top-level design is a table of contents, read wherever it names the project)
 
+<xray for="a session reads the design its work belongs to before it acts" when="a start, a resume, a compaction, or the first act in a project" with="00-the-work-loop · 00-canonical-doc-paths" graded="test start_dev + test start_work + reader"/>
+
 FIRST ACTION — at every conversation start · resume · compaction summary · handed summary, BEFORE touching /
 editing / running / committing / answering — and after a compaction, a resume or a clear WORK IS REFUSED UNTIL THE
 READ IS DONE BY THE SESSION ITSELF (THE GATE, below):[

@@ -2,6 +2,7 @@
 name: prime-before-you-reason
 description: "FIRE THIS FIRST, before reasoning/designing/naming/building anything non-trivial — especially before you name the parts of something, mint a chain/persona/schema/ontology, or answer 'what IS this'. Builds the Informatihedron of the subject (instance/domain/class properties · fiat boundaries · embedding dimensions) so the deep tokens are IN CONTEXT before you generate. Unprimed output reaches for the strongest available attractor and comes out as topic labels, template fill, or agreement — this is the structural fix, not a style tip. Triggers: any 'what are the parts/moves/operations of X', any first pass at a new domain, any 'make me a Y for X', any time you are about to produce structure you have not first grounded."
 ---
+<xray for="the subject's deep structure is in context before anything is reasoned about it" when="before naming the parts of something, or a first pass at a new domain" with="correspondence-grading" graded="reader"/>
 
 # Prime before you reason
 

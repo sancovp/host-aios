@@ -1,5 +1,7 @@
 # Rules are kept LIVE — every rule states the instruction that is true now
 
+<xray for="every rule states what is true now" when="anything happened that a rule describes" with="read-entail-adjust" graded="test registry + reader"/>
+
 PRINCIPLE:[every rule in context is a live instruction, never passive reference · RULES ARE THE WAY INSTRUCTIONS
 CHANGE · a rule that no longer matches reality, or that *USER* says must change, is a bug until it is
 rewritten]

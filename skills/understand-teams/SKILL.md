@@ -4,6 +4,7 @@ description: |
   WHAT: How to understand and configure agent teams
   WHEN: Understanding or creating agent teams for parallel work, observation stacks, or multi-agent coordination
 ---
+<xray for="how a team of agents is set up for parallel work is known" when="making a team of agents" with="subagent-worktree-isolation" graded="reader"/>
 
 # Agent Teams
 

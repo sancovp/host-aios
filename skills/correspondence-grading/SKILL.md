@@ -16,6 +16,7 @@ description: >-
   "what does X mean here", "what is this really called", "is X really Y", "are these the same",
   "grade this", "what grade", terminology, correspondence, allegorization, cross-domain mapping, "X is Y".
 ---
+<xray for="the grading ladder is opened by name, the same text the rule carries" when="a reader opens the grading by name" with="correspondence-grading" graded="reader"/>
 
 # Correspondence Grading — map the term onto what it is, then grade the match
 

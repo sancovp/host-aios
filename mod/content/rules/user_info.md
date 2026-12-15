@@ -1,5 +1,7 @@
 # USER INFO — the ONE binding site: who *USER* is, and the facts the ruleset reads instead of asserting
 
+<xray for="every fact about the user and the machine is stated in one file" when="a rule needs to know who the user is, or where something lives" with="canonical-source-dirs" graded="program check.py + reader"/>
+
 PRINCIPLE:[every other file in this AIOS spends the token *USER* and names no one · this file is
 the only place a person is named, and the only file an installation must edit · a rule that ASSERTS
 a fact about the user is a rule that will be false for the next user — the fact belongs here and the

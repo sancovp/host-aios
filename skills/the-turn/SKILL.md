@@ -3,6 +3,7 @@ name: the-turn
 description: Chain-of-reasoning (spoken, ends in a decision) — every turn is this chain, in the declared mode.
 kind: chain-of-reasoning
 ---
+<xray for="a turn's reasoning is one paragraph in six moves, ending in its update" when="a turn is reasoned through" with="00-encoding-notifications" graded="reader"/>
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.
 

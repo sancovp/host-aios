@@ -1,5 +1,7 @@
 # THE TOPS AND THE MASTER MAP — each top AIOS's two canonical documents, and the one map naming every top
 
+<xray for="each top has one design and one states document, and one map names every top" when="reading or writing a top-level design, its states document or the master map" with="00-top-level-design-first · 00-top-level-design-is-an-lfp-rollup" graded="program check_top_level_design.py + guard guard_skills.py + test map"/>
+
 <docsys kind="canon" role="law"/>
 
 THE TOPS:[each TOP AIOS — the canonical home ([[canonical-source-dirs]] LAW 0), and every island that home's

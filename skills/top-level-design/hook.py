@@ -109,7 +109,8 @@ def main() -> int:
 
     if is_map:
         base = os.path.dirname(os.path.realpath(path))
-        check = lambda text: gate.check_map(text, base)
+        bound = gate.read_binding().get("design")
+        check = lambda text: gate.check_map(text, base, bound)
     else:
         binding = gate.read_binding(start=path)
         check = lambda text: gate.check_text(text, binding)

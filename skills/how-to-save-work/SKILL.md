@@ -1,7 +1,8 @@
 ---
 name: how-to-save-work
-description: WHEN you are about to save an output of USING a project — an essay a compiler wrote, a render, a generated asset, a report, the notes or minutes of a meeting, a record of a run — save it in that project's own workspace folder, workspace/<kind>/<piece>/, making each folder that does not exist yet with its CLAUDE.md, then commit it by its own paths in the copy in use and push it. Everything made for one piece of work is saved with it, whatever it is made of, the code that makes one film's assets included. Not for a change to the project's program, what its next piece of work is made with (that is code, changed in a dev space), and not for a note about undone work — progress, a pending check, a reminder (that goes to the project's scratchpad).
+description: WHEN you are about to save an output of USING a project — an essay a compiler wrote, a render, a generated asset, a report, the notes or minutes of a meeting, a record of a run — save it in that project's own workspace folder, workspace/<kind>/<piece>/, making each folder that does not exist yet with its CLAUDE.md, then commit it by its own paths in the copy in use, pushed once with the whole piece of work when that is done. Everything made for one piece of work is saved with it, whatever it is made of, the code that makes one film's assets included. Not for a change to the project's program, what its next piece of work is made with (that is code, changed in a dev space), and not for a note about undone work — progress, a pending check, a reminder (that goes to the project's scratchpad).
 ---
+<xray for="an output of using a project is saved in that project's workspace and committed by its paths" when="about to save an output of using a project" with="top-level-session-worktree · commit-on-sight" graded="guard guard_skills.py + test no_code_no_git"/>
 
 # how-to-save-work — an output of using a project, saved where it belongs
 
@@ -44,17 +45,17 @@ to the project's scratchpad (`the-host-aios-scratchpad`), never into a `CLAUDE.m
 
 ## 3 — SAVE IT AS WORK
 
-An output is WORK: saved in THE COPY IN USE, on the default branch, by its own paths, and pushed the same turn — no
-worktree, no pull request:
+An output is WORK: saved in THE COPY IN USE, on the default branch, committed by its own paths the same turn, and pushed
+once, when the whole piece of work is done — no worktree, no pull request:
 
 ```
 git add -- <the output> <every CLAUDE.md you made>
 git commit -m "<what the output is, and what made it>" -- <the same paths>
-git push
 ```
 
-Git keeps no empty folder, so the empty `.claude/` folders live on disk only. A push refused because the default branch moved is met by a pull that only adds (`top-level-session-worktree` point
-12), then a push again.
+Git keeps no empty folder, so the empty `.claude/` folders live on disk only. When the piece of work is done,
+`git push`, once. A push refused because the default branch moved is met by a pull that only adds
+(`top-level-session-worktree` point 12), then a push again.
 
 ## 4 — WHEN THE WORKSPACE IS A WORK PATH
 

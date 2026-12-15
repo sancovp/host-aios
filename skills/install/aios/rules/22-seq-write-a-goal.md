@@ -1,5 +1,7 @@
 # 22-seq — WRITE (OR REWRITE) A GOAL: a run commissioned → a /goal prompt to complete a table of stages + its goal file, merged, runnable
 
+<xray for="a long run starts from a goal whose table holds everything the next version needs" when="a goal is commissioned or rewritten" with="00-the-work-loop · a-version-closes-every-loop" graded="program goal_check.py + guard guard_skills.py"/>
+
 <docsys kind="dev-flow" role="instance"/>
 
 TRIGGER:[*USER* says "set up the goal" / "make the goal" / "big goal" · a multi-hour run commissioned · any goal
@@ -54,8 +56,8 @@ skill; this rule is how that form gets made, shipped and proven.
    removed in the same commit, the mapping old → new in the project's `CHANGELOG.md`. A goal on the default branch in
    the earlier form — its deliverables written as prose conditions — runs as written; a rewrite of it into a table
    is a replacement by this same step.
-6. The goal file is WORK, a document: commit it by its own path on the default branch of the copy in use and push it
-   the same turn ([[top-level-session-worktree]] point 2) — no worktree, no pull request. Any rule change the goal
+6. The goal file is WORK, a document: commit it by its own path on the default branch of the copy in use and push it once, when the
+   goal is finished, since the run starts from the default branch ([[top-level-session-worktree]] point 2) — no worktree, no pull request. Any rule change the goal
    depends on is CODE and lands first as a version, by the repository's own git loop: where it has a merge queue, in
    your own worktree on its own branch, pushed and PR'd READY, merged by the CI/CD agent (its reviewer and merge
    queue) — while its runner starts no job, by the writer as the CI through the CI design's queue by hand (point 3:

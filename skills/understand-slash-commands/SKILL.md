@@ -4,6 +4,7 @@ description: |
   WHAT: Claude Code slash commands — user-initiated entry points
   WHEN: Understanding or creating slash commands
 ---
+<xray for="what a slash command is and when it fits is known" when="making an entry point the user starts" with="none" graded="reader"/>
 
 # Understand Slash Commands
 

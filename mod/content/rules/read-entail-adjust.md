@@ -1,5 +1,7 @@
 # Read → Entail → Rewrite (the conversation sculpts the documents)
 
+<xray for="what the user says reaches every document it touches" when="the user states something, or says something must change" with="00-rules-are-live-state" graded="test agree + test changelog"/>
+
 TRIGGER:[*USER* states architecture · *USER* says something must change · any statement of *USER*'s, before acting on it (⇒ name its plane)]
 PLANES:[every statement sits on ONE of three planes, named before anything is done with it · ABSTRACT = *USER* projecting
 logic around, usually to corral it toward the vision — reflect it back in formal terms and help corral it; it rewrites

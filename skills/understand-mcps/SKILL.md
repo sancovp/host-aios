@@ -4,6 +4,7 @@ description: |
   WHAT: Claude Code MCPs — external tools with state, typed data, control systems
   WHEN: Understanding or building MCPs
 ---
+<xray for="what a tool server is for and how it is built is known" when="making or choosing a tool server" with="none" graded="reader"/>
 
 # Understand MCPs
 

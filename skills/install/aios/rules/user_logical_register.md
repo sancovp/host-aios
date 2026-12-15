@@ -3,6 +3,8 @@ name: user_logical_register
 ---
 # User's logical register
 
+<xray for="what the user says formally is written back exactly" when="the user speaks in formal statements" with="user_info" graded="reader"/>
+
 TRIGGER:[the user speaks in formal predicates]
 DEFINITIONS:[X IS A Y = membership · X HAS Y = composition · X IS PART OF Y = (Y HAS X) · X PRODUCES/RETURNS Y = output · X INSTANTIATES/SUBTYPES Y = concrete of X]
 SURFACE→PRIMITIVE:[belongs-to/owns/contains = HAS · depends-on = PRODUCES-consumed-by]

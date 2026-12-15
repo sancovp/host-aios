@@ -2,6 +2,7 @@
 name: design-toc
 description: Open at ANY edit of a project's DESIGN.md — keep the READ ORDER at its head naming every child DESIGN.md, regenerate its table of contents (its `.claude/rules/design_toc.md`) in the same commit, create the TOC with --init when a DESIGN.md passes ~500 lines, and run --check before trusting a line number and before a version leaves. Fire the moment a DESIGN.md changes or grows large.
 ---
+<xray for="a design's read order and table of contents stay current" when="any edit of a DESIGN.md" with="design-docs-keep-a-toc · 26-canonical-design" graded="program design_toc.py + guard guard_skills.py + test skill_design_toc"/>
 
 # design-toc — every DESIGN.md opens with its READ ORDER; a big one keeps a table of contents
 

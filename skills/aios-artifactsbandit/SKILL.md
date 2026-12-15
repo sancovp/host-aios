@@ -3,6 +3,7 @@ name: aios-artifactsbandit
 description: Chain-of-reasoning (spoken, ends in a decision) — The four artifacts every AIOS project owes and the order they are made in.
 kind: chain-of-reasoning
 ---
+<xray for="the four artifacts a project owes are reasoned through in their order" when="deciding which artifact a project owes next" with="26-canonical-design · 28-distributed-state" graded="reader"/>
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.
 

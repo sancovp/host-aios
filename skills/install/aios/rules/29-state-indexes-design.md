@@ -1,5 +1,7 @@
 # State/index tables — every row carries a pointer
 
+<xray for="every row of a table points to where its detail lives" when="writing a status, progress or index table" with="28-distributed-state" graded="reader"/>
+
 <docsys kind="pointers" role="law"/>
 
 TRIGGER:[writing or editing any status/progress/ledger/index table · a row whose pointer is missing (⇒ an unwritten design, a gap to close) · about to inline detail into a table instead of pointing at it]

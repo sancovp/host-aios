@@ -1,5 +1,7 @@
 # A BIG DESIGN.md KEEPS A TABLE OF CONTENTS — as a rule, in its project's own rules dir
 
+<xray for="a long design can be searched by question" when="a design passes 500 lines, or changes" with="26-canonical-design" graded="program design_toc.py + test skill_design_toc"/>
+
 <docsys kind="index" role="law"/>
 
 TRIGGER:[a project's `DESIGN.md` passes ~500 lines · about to write, draft or decide anything a big

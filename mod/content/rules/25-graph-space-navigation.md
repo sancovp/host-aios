@@ -1,5 +1,7 @@
 # Graph-space navigation (the Spiral)
 
+<xray for="knowledge is placed in the graph where it can be found and reasoned over" when="writing to the graph, or finding a way through it" with="00-meta" graded="reader"/>
+
 TRIGGER:[putting knowledge into the graph · choosing a label vs an IS_A edge · about to graphify a property into a node/edge · needing to boot into a domain from nothing · a cell saturating (⇒ rotate, never revisit)]
 ORGANIZE:[
 - coordinate = domain × stage × altitude (altitude = minespace order / lock-lineage depth; each climb = a metasystem transition, prior frame becomes the next's anchor)

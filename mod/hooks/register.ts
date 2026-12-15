@@ -272,57 +272,320 @@ export const TEMPLATE = `# prompt-mirror — THE CONTROL FILE. The mod reads it 
 #       the sentence, word for word as mirror.yaml shows it
 `
 
-// ─── THE CONTENT STEP: the host AIOS's boot config and rules, carried in this mod's own `content/` folder ───
-// The host AIOS's build copies this mod into its package and writes `content/` beside it: `CLAUDE.md` (the boot
-// config), `rules/<rule>` and `manifest.json` naming them. With it, the mod adds them to the instruction files a
-// session's first message carries whenever those do not already hold the boot config — a session where nothing is
-// installed — and adds nothing when they do. With no `content/` folder, as in prompt-mirror's own copy, it adds nothing.
+// ─── THE ONE COPY: every instruction text in the context once, compared by its text, never by its path ───
+// An instruction text is a CLAUDE.md or a rule. It can reach the model by four ways: the first message's context, a
+// folder's files Claude Code loads as the work enters it (`nested_memory`), the files the write step hands over, and the
+// system prompt. Each agent has a ledger of the texts its context holds; a text that arrives again is left out, whatever
+// path it came by, and what a compaction removes leaves the ledger with it.
 
-export type Content = { root: string; boot: string; rules: { name: string; text: string }[] }
+// what two copies of one text have in common: no frontmatter, no HTML comment, any run of whitespace one space
+export function bodyOf(text: string): string {
+  return withoutFrontmatter(text).replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').trim()
+}
+
+function withoutFrontmatter(text: string): string {
+  return text.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)/, '')
+}
+
+const HEADER = /^(?:tool\.call hook additional context: )?Contents of (\/[^\n]+?)(?: \([^\n]*\))?:\n\n/gm
+
+// a message of instruction files cut into its files, each with the path it names and its own text as sent
+export function instructionParts(text: string): { path: string; text: string; raw: string }[] {
+  const at = [...text.matchAll(HEADER)]
+  return at.map((m, i) => {
+    const from = m.index as number
+    const raw = text.slice(from, i + 1 < at.length ? (at[i + 1]?.index as number) : text.length)
+    return { path: m[1] ?? '', text: raw.slice(m[0].length), raw }
+  })
+}
+
+type Held = { path: string; via: 'context' | 'nested' | 'handed' }
+const ledgers = new Map<string, Map<string, Held>>() // an agent's id ('' the main session) → text → where it came from
+const leftOut = new Map<string, { path: string; same_as: string; agent?: string; characters: number; times: number }>()
+const systemSent = new Map<string, string>() // each system prompt shape → its text as sent
+
+function ledgerOf(agent: string): Map<string, Held> {
+  let l = ledgers.get(agent)
+  if (!l) ledgers.set(agent, (l = new Map()))
+  return l
+}
+
+// a text every system prompt seen so far carries is in every agent's context
+function inSystem(body: string): boolean {
+  return systemSent.size > 0 && [...systemSent.values()].every(t => t.includes(body))
+}
+
+function holderOf(agent: string, body: string): string | null {
+  if (body === '') return null
+  return ledgerOf(agent).get(body)?.path ?? (inSystem(body) ? 'the system prompt' : null)
+}
+
+function noteLeftOut(agent: string, path: string, sameAs: string, characters: number): void {
+  const k = agent + ' ' + path
+  const prior = leftOut.get(k)
+  leftOut.set(k, { path, same_as: sameAs, agent: agent || undefined, characters, times: (prior?.times ?? 0) + 1 })
+}
+
+// What an agent was given in its own conversation: the instruction texts a context message brought it, and the skills
+// listed to it, each by its text. Claude Code sends every instruction file again when one of them changes, and lists a
+// skill once for each folder or plugin that carries it, so both are cut to what the agent was not given yet.
+const given = new Map<string, Map<string, string>>() // agent → instruction text → its path
+const listed = new Map<string, Map<string, string>>() // agent → skill description → the name it is listed under
+const answers = new Map<string, Map<string, string | null>>() // agent → a message as Claude Code made it → what was sent
+
+function mapOf<V>(all: Map<string, Map<string, V>>, agent: string): Map<string, V> {
+  let m = all.get(agent)
+  if (!m) all.set(agent, (m = new Map()))
+  return m
+}
+
+// a message of instruction files without the files the agent holds; null when it holds them all
+function onlyNewInstructions(agent: string, text: string): string | null {
+  const parts = instructionParts(text)
+  if (!parts.length) return text
+  const have = mapOf(given, agent)
+  const keep = parts.filter(p => {
+    const body = bodyOf(p.text)
+    if (body === '') return true
+    const entry = ledgerOf(agent).get(body)
+    // a text the first message is planned to hold is in the ledger before that message brings it
+    const holder = have.get(body) ?? (entry && entry.via !== 'context' ? entry.path : undefined)
+    if (holder !== undefined) {
+      noteLeftOut(agent, p.path, holder, p.text.length)
+      return false
+    }
+    have.set(body, p.path)
+    if (!entry) ledgerOf(agent).set(body, { path: p.path, via: 'context' })
+    return true
+  })
+  if (keep.length === parts.length) return text
+  return keep.length ? text.slice(0, text.indexOf(parts[0]?.raw ?? '')) + keep.map(p => p.raw).join('') : null
+}
+
+const SKILL = /^- ([^\s:]+(?::[^\s:]+)*(?: \([^)\n]*\))?): /gm
+
+// a skill listing cut into its entries; what stands between two recognised names belongs to the first, so an entry is
+// equal to another only when all of it is
+export function skillEntries(text: string): { name: string; body: string; raw: string }[] {
+  const at = [...text.matchAll(SKILL)]
+  return at.map((m, i) => {
+    const raw = text.slice(m.index as number, i + 1 < at.length ? (at[i + 1]?.index as number) : text.length)
+    return { name: m[1] ?? '', body: raw.slice(m[0].length).replace(/\s+/g, ' ').trim(), raw }
+  })
+}
+
+// a listing with each skill once: within it, a plugin's name is kept before a folder's bare one; a skill listed to the
+// agent before is left out, and its new name is given on one line, since it may be the only one that can be called
+function onlyNewSkills(agent: string, text: string): string | null {
+  const entries = skillEntries(text)
+  if (!entries.length) return text
+  const have = mapOf(listed, agent)
+  const best = new Map<string, string>()
+  for (const s of entries) {
+    const b = best.get(s.body)
+    if (s.body !== '' && (b === undefined || (!b.includes(':') && s.name.includes(':')))) best.set(s.body, s.name)
+  }
+  const again: string[] = []
+  const keep = entries.filter(s => {
+    if (s.body === '') return true
+    const before = have.get(s.body)
+    if (before === undefined && best.get(s.body) === s.name) return true
+    noteLeftOut(agent, 'skill ' + s.name, 'skill ' + (before ?? best.get(s.body)), s.raw.length)
+    if (before !== undefined && before !== s.name) again.push(s.name)
+    return false
+  })
+  keep.forEach(s => s.body !== '' && have.set(s.body, s.name))
+  if (keep.length === entries.length) return text
+  const kept = keep.length ? text.slice(0, text.indexOf(entries[0]?.raw ?? '')) + keep.map(s => s.raw).join('') : ''
+  const names = again.length ? 'These skills, described in an earlier listing, can also be called by these names: ' + again.join(', ') : ''
+  return [kept.trimEnd(), names].filter(Boolean).join('\n\n') || null
+}
+
+// Claude Code asks again about messages it already stored (a resume, a reload of this mod); each keeps its first answer
+function onceFor(agent: string, text: string, cut: (agent: string, text: string) => string | null): string | null {
+  const known = mapOf(answers, agent)
+  if (!known.has(text)) known.set(text, cut(agent, text))
+  return known.get(text) as string | null
+}
+
+// THE STORED CONVERSATION — a mod loaded into a running or resumed session is asked again about the messages it already
+// carries. They are cached as they were sent, and a changed one makes everything after it be read again at full price. So
+// what the conversation holds is read once, before the first answer: its messages are answered as they stand, and
+// their instruction files and skills count as held, so only what arrives after them is cut.
+const stored = new Map<string, string>() // agent → the injected messages its conversation holds, whitespace squashed
+const reading = new Map<string, Promise<void>>()
 
 function squash(text: string): string {
   return text.replace(/\s+/g, ' ').trim()
 }
 
-// does what the session already loads hold the boot config?
-export function holdsBoot(blocks: readonly { name: string; text: string }[], files: readonly { content?: string }[], boot: string): boolean {
-  const want = squash(boot)
-  if (want === '') return true
-  const md = blocks.find(b => b.name === 'claudeMd')
-  if (md && squash(md.text).includes(want)) return true
-  return files.some(f => squash(String(f.content ?? '')).includes(want))
+function isStored(agent: string, text: string): boolean {
+  const t = squash(text)
+  return t !== '' && (stored.get(agent) ?? '').includes(t)
 }
 
-export function contentText(c: Content): string {
-  const parts = [
-    'Contents of ' + c.root + '/content/CLAUDE.md (the host AIOS boot config, carried by the host-aios-mod plugin because no installed folder loads it):\n\n' + c.boot,
-    ...c.rules.map(r => 'Contents of ' + c.root + '/content/rules/' + r.name + ' (a host AIOS rule, carried by the host-aios-mod plugin):\n\n' + r.text),
-  ]
-  return parts.join('\n\n')
+export function readStored(agent: string, messages: readonly any[]): void {
+  const all: string[] = []
+  for (const m of messages) {
+    if (m?.role !== 'user') continue
+    const blocks = typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : m.content ?? []
+    for (const b of blocks) {
+      if (b?.type !== 'text' || !String(b.text).includes('<system-reminder>')) continue
+      for (const one of String(b.text).split('<system-reminder>').slice(1)) {
+        const text = one.replace(/<\/system-reminder>[\s\S]*$/, '')
+        all.push(squash(text))
+        for (const p of instructionParts(text)) {
+          const body = bodyOf(p.text)
+          if (body === '') continue
+          if (!mapOf(given, agent).has(body)) mapOf(given, agent).set(body, p.path)
+          const was = ledgerOf(agent).get(body)
+          if (!was || was.via === 'context') ledgerOf(agent).set(body, { path: p.path, via: 'nested' })
+        }
+        for (const s of skillEntries(text)) if (s.body !== '' && !mapOf(listed, agent).has(s.body)) mapOf(listed, agent).set(s.body, s.name)
+      }
+    }
+  }
+  stored.set(agent, all.join('\n'))
 }
 
-// the blocks with the content added: appended to the claudeMd block, or a claudeMd block of its own when there is none
-export function addContent(blocks: { name: string; text: string }[], c: Content): { name: string; text: string }[] {
-  const text = contentText(c)
+function storedRead($: any, agent: string): Promise<void> {
+  let p = reading.get(agent)
+  if (!p) {
+    p = (async () => {
+      try {
+        const got: any = await $.session.messages(agent ? { agentId: agent, as: 'api' } : { as: 'api' })
+        readStored(agent, Array.isArray(got) ? got : got?.messages ?? [])
+      } catch {
+        // a conversation that cannot be read is taken for a new one
+      }
+    })()
+    reading.set(agent, p)
+  }
+  return p
+}
+
+let ledgerSession = ''
+
+// a new conversation (a start, a resume, /clear) holds nothing yet
+async function enterSession($: any): Promise<void> {
+  const id = String(await $.session.id())
+  if (id === ledgerSession) return
+  for (const m of [ledgers, held, given, listed, answers, stored, reading]) m.clear()
+  ledgerSession = id
+}
+
+// a compaction takes away what the conversation carried; the first message's context is sent again after it
+function forgetConversation(agent: string): void {
+  for (const m of [given, listed, answers]) m.delete(agent)
+  const l = ledgerOf(agent)
+  for (const [body, h] of [...l]) if (agent !== '' || h.via !== 'context') l.delete(body)
+  held.delete(agent)
+}
+
+// ─── THE CONTENT STEP: the host AIOS's boot config and rules, in every session that lacks them ───
+// They come from the installed AIOS folder, the one the global home's pointer line names, so the copy a session reads is
+// the one its user filled out; where no pointer line is loaded, from this mod's own `content/` folder, which the host
+// AIOS's build writes (`CLAUDE.md`, `rules/<rule>`, `manifest.json`). Only a file whose text the session does not hold is
+// added. With neither, as in prompt-mirror's own copy, nothing is added.
+
+export type File = { path: string; content: string; [k: string]: unknown }
+export type Carried = { path: string; text: string }
+
+const POINTER = /^BEFORE ANYTHING ELSE, ALWAYS READ (\/.+)\/CLAUDE\.md WITH READ\(\)$/
+
+export function pointedFolder(files: readonly File[]): string | null {
+  for (const f of files) {
+    const m = POINTER.exec(String(f.content ?? '').trim())
+    if (m?.[1]) return m[1]
+  }
+  return null
+}
+
+// the files the first message carries: each text once, then every carried file whose text the session lacks. Only the
+// text decides: a rule of the host AIOS's level can be the template of a rule an AIOS fills out under the same name, and
+// both are sent.
+export function planFiles(loaded: readonly File[], carried: readonly Carried[], inSystemPrompt: (body: string) => boolean = () => false) {
+  const files: File[] = []
+  const out: { path: string; same_as: string; characters: number }[] = []
+  const seen = new Map<string, string>()
+  for (const f of loaded) {
+    const body = bodyOf(String(f.content ?? ''))
+    const same = body === '' ? undefined : seen.get(body) ?? (inSystemPrompt(body) ? 'the system prompt' : undefined)
+    if (same !== undefined) {
+      out.push({ path: f.path, same_as: same, characters: String(f.content).length })
+      continue
+    }
+    seen.set(body, f.path)
+    files.push(f)
+  }
+  const added: File[] = []
+  for (const c of carried) {
+    const body = bodyOf(c.text)
+    if (body === '' || seen.has(body) || inSystemPrompt(body)) continue
+    seen.set(body, c.path)
+    added.push({ path: c.path, kind: 'project', content: withoutFrontmatter(c.text) })
+  }
+  // the boot config is here, so the line ordering it read would bring a second copy of it
+  const boot = carried.find(c => base(c.path) === 'CLAUDE.md')
+  const all = [...files, ...added].map(f =>
+    boot && seen.has(bodyOf(boot.text)) && POINTER.test(String(f.content ?? '').trim())
+      ? { ...f, content: 'The host AIOS\'s boot config, ' + boot.path + ', and its rules are already in these instructions. Do not read that file to load them.' }
+      : f,
+  )
+  return { files: all, added, leftOut: out }
+}
+
+export function renderFiles(files: readonly File[]): string {
+  return files.map(f => 'Contents of ' + f.path + ':\n\n' + f.content).join('\n\n')
+}
+
+// the blocks with files added to their text: for a session whose files another plugin's rewrite made unknown
+export function addContent(blocks: readonly { name: string; text: string }[], files: readonly File[]): { name: string; text: string }[] {
+  if (!files.length) return [...blocks]
+  const text = renderFiles(files)
   const at = blocks.findIndex(b => b.name === 'claudeMd')
   if (at === -1) return [{ name: 'claudeMd', text }, ...blocks]
   return blocks.map((b, i) => (i === at ? { ...b, text: (b.text ? b.text + '\n\n' : '') + text } : b))
 }
 
-let content: Content | null | undefined = undefined // undefined: not looked for yet · null: this copy carries none
+let content: Carried[] | undefined = undefined // this copy's own content/ folder, read once; empty when it has none
 
-async function loadContent($: any): Promise<Content | null> {
+async function ownContent($: any): Promise<Carried[]> {
   if (content !== undefined) return content
   try {
-    const root = String($.plugin.root ?? '').replace(/\/+$/, '')
-    const manifest = JSON.parse(await $.fs.read(root + '/content/manifest.json'))
-    const rules: { name: string; text: string }[] = []
-    for (const name of manifest.rules ?? []) rules.push({ name: String(name), text: await $.fs.read(root + '/content/rules/' + name) })
-    content = { root, boot: await $.fs.read(root + '/content/CLAUDE.md'), rules }
+    const root = String($.plugin.root ?? '').replace(/\/+$/, '') + '/content'
+    const manifest = JSON.parse(await $.fs.read(root + '/manifest.json'))
+    const found: Carried[] = [{ path: root + '/CLAUDE.md', text: await $.fs.read(root + '/CLAUDE.md') }]
+    for (const name of manifest.rules ?? []) found.push({ path: root + '/rules/' + name, text: await $.fs.read(root + '/rules/' + name) })
+    content = found
   } catch {
-    content = null
+    content = []
   }
   return content
+}
+
+async function installedContent($: any, folder: string): Promise<Carried[]> {
+  try {
+    const paths = [folder + '/CLAUDE.md']
+    await listRules($, folder + '/.claude/rules', 0, paths)
+    const excludes = await excludesOf($)
+    const found: Carried[] = []
+    for (const p of paths) if (!excludes.some(r => r.test(p))) found.push({ path: p, text: await $.fs.read(p) })
+    return found
+  } catch {
+    return []
+  }
+}
+
+async function carriedFor($: any, files: readonly File[]): Promise<Carried[]> {
+  const own = await ownContent($)
+  if (!own.length) return [] // prompt-mirror's own copy carries no AIOS
+  const folder = pointedFolder(files)
+  const installed = folder ? await installedContent($, folder) : []
+  if (installed.length) return installed
+  // a session started inside an installed folder already holds its filled-out copy of these files
+  const boot = bodyOf(own[0]?.text ?? '')
+  return files.some(f => bodyOf(String(f.content ?? '')) === boot) ? [] : own
 }
 
 // ─── THE WRITE STEP: a folder's instructions loaded when a shell command writes into it ───
@@ -409,7 +672,7 @@ export function shellParse(cmd: string): Seg[] {
         i += cmd[i + 2] === '-' ? 3 : 2
         while (cmd[i] === ' ') i++
         const m = /^(['"]?)([A-Za-z0-9_.-]+)\1/.exec(cmd.slice(i))
-        if (m) { pending.push({ delim: m[2], seg }); i += m[0].length }
+        if (m) { pending.push({ delim: m[2] ?? '', seg }); i += m[0].length }
         continue
       }
       skipNext = true
@@ -466,7 +729,7 @@ export function codeTargets(code: string): string[] | null {
   if (!WRITES_IN_CODE.test(unquoted(code))) return null
   const found: string[] = []
   for (const m of code.matchAll(/(['"])([^'"\n]{1,300})\1/g)) {
-    const s = m[2]
+    const s = m[2] ?? ''
     if (s.includes('://') || !PATHLIKE.test(s)) continue
     if (s.includes('/') || /\.[A-Za-z0-9]{1,6}$/.test(s)) found.push(s)
   }
@@ -505,32 +768,32 @@ export function writeTargets(cmd: string, cwd: string, home: string, depth = 0):
   for (const seg of shellParse(cmd)) {
     seg.redirects.forEach(r => add(r))
     let w = seg.words.slice()
-    while (w.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) w.shift()
-    while (w.length && /^(sudo|command|env|time|nohup|exec|xargs|nice)$/.test(base(w[0]))) w.shift()
+    while (w.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0] ?? '')) w.shift()
+    while (w.length && /^(sudo|command|env|time|nohup|exec|xargs|nice)$/.test(base(w[0] ?? ''))) w.shift()
     if (!w.length) continue // a here-document fed to no program is text, never code
-    const name = base(w[0])
+    const name = base(w[0] ?? '')
     const args = w.slice(1)
     const plain = args.filter(a => a !== '' && !a.startsWith('-')) // '' is macOS sed's empty backup suffix
     if (name === 'cd') { dir = resolvePath(dir, args[0] ?? home, home); continue }
     if (name === 'tee' || name === 'touch' || name === 'truncate' || name === 'rm' || name === 'mkdir') plain.forEach(a => add(a))
-    else if (name === 'cp' || name === 'mv' || name === 'install' || name === 'ln' || name === 'rsync') { if (plain.length >= 2) add(plain[plain.length - 1]) }
+    else if (name === 'cp' || name === 'mv' || name === 'install' || name === 'ln' || name === 'rsync') { if (plain.length >= 2) add(plain[plain.length - 1] ?? '') }
     else if (name === 'sed' || name === 'gsed') {
       if (args.some(a => /^-[a-zA-Z]*i/.test(a) || a.startsWith('--in-place'))) {
         const hasE = args.some(a => a === '-e' || a === '-f')
-        const files = hasE ? plain.filter((a, k) => !['-e', '-f'].includes(args[args.indexOf(a) - 1])) : plain.slice(1)
+        const files = hasE ? plain.filter((a, k) => !['-e', '-f'].includes(args[args.indexOf(a) - 1] ?? '')) : plain.slice(1)
         files.forEach(a => add(a))
       }
     } else if (name === 'awk' || name === 'gawk') {
       if (args.join(' ').includes('inplace')) plain.slice(1).forEach(a => add(a))
     } else if (SHELLS.test(name)) {
       const k = args.indexOf('-c')
-      if (depth < 3 && k !== -1 && args[k + 1]) merge(writeTargets(args[k + 1], dir, home, depth + 1))
+      if (depth < 3 && k !== -1 && args[k + 1]) merge(writeTargets(args[k + 1] ?? '', dir, home, depth + 1))
       if (depth < 3) seg.heredocs.forEach(h => merge(writeTargets(h, dir, home, depth + 1)))
       if (k === -1 && plain[0] && /\.(sh|bash|zsh)$/.test(plain[0])) plan.scripts.push({ path: resolvePath(dir, plain[0], home), dir })
     } else if (INTERPRETERS.test(name)) {
       const k = args.findIndex(a => a === '-c' || a === '-e' || a === '-E' || /^-[a-z]*e$/.test(a))
       if (k !== -1 && args[k + 1] !== undefined) {
-        fromCode(args[k + 1], dir)
+        fromCode(args[k + 1] ?? '', dir)
         if (name === 'perl' && args.some(a => /^-[a-z]*i/.test(a))) args.slice(k + 2).filter(a => !a.startsWith('-')).forEach(a => add(a))
       }
       seg.heredocs.forEach(h => fromCode(h, dir))
@@ -614,7 +877,7 @@ async function listRules($: any, d: string, depth: number, out: string[]): Promi
 export function globMatcher(glob: string): RegExp {
   let r = ''
   for (let i = 0; i < glob.length; i++) {
-    const c = glob[i]
+    const c = glob[i] ?? ''
     if (c === '*' && glob[i + 1] === '*') {
       if (glob[i + 2] === '/') { r += '(?:.*/)?'; i += 2 } else { r += '.*'; i += 1 }
     } else if (c === '*') r += '[^/]*'
@@ -672,7 +935,7 @@ const SCAN_CAP = 2000
 // themselves, and none inside another on the list
 export function scanRoots(plan: Plan, home: string): string[] {
   const dirs = [...plan.dirs, ...[...plan.targets, ...plan.guessed].map(t => foldersOf(t)[0])]
-    .map(d => d.replace(/\/+$/, '') || '/')
+    .map(d => (d ?? '').replace(/\/+$/, '') || '/')
     .filter(d => d !== '/' && d !== home.replace(/\/+$/, ''))
   const uniq = [...new Set(dirs)].sort((a, b) => a.length - b.length)
   return uniq.filter((d, i) => !uniq.slice(0, i).some(p => d.startsWith(p + '/')))
@@ -728,8 +991,12 @@ async function loadFor($: any, e: any, targets: string[]): Promise<string[]> {
     const real = await realOf($, p)
     if (real) have.add(real)
     if (!text.trim()) continue
+    const body = bodyOf(text)
+    const holder = holderOf(agent, body)
+    if (holder !== null) { noteLeftOut(agent, p, holder, text.length); continue }
     if (size + text.length > HANDED_CAP) { unshown.push(p); continue }
     size += text.length
+    ledgerOf(agent).set(body, { path: p, via: 'handed' })
     context.push('Contents of ' + p + ' (an instruction file of a folder this command writes into, loaded by host-aios-mod because a ' + String(e.tool) + ' write loads none; it binds this work as if Claude Code had loaded it):\n\n' + text)
   }
   if (unshown.length) context.push('These instruction files of the folders this command writes into were left out of this result for size; read each with the Read tool before writing there again:\n' + unshown.map(p => '- ' + p).join('\n'))
@@ -790,6 +1057,7 @@ function mirrorDoc(): Record<string, unknown> {
     attachments: [...attachments.values()],
     compactions,
     instructions_loaded_for_writes: writes,
+    left_out_as_already_held: [...leftOut.values()],
   }
 }
 
@@ -902,6 +1170,7 @@ export const register: Register = on => {
       const shape = e.promptModel + ' ' + traits.join(',') + ' ' + composed.sections.map(s => s.id).join(',')
       const prior = prompts.get(shape)
       prompts.set(shape, { model: e.promptModel, traits, renders: (prior?.renders ?? 0) + 1, sections: records })
+      systemSent.set(shape, bodyOf((changed && sent.length ? sent : composed.sections).map((s: any) => s.text).join('\n')))
       await writeMirror($)
     }
     // never an empty system prompt: an override that would leave none sends Claude Code's own
@@ -912,30 +1181,63 @@ export const register: Register = on => {
   // THE FIRST MESSAGE'S CONTEXT — the instruction files (CLAUDE.md and the rules) as the claudeMd block, and the rest
   on('prompt.context', async ($, e, next) => {
     const got = await next(e)
-    contextFiles = (e.instructionFiles ?? []).map((f: any) => String(f.path))
-    // the content step first: the host AIOS's boot config and rules added when nothing the session loads holds them
-    const carried = await loadContent($)
-    const adding = carried !== null && !holdsBoot(got.blocks, e.instructionFiles ?? [], carried.boot)
-    const blocks = adding ? addContent([...got.blocks], carried as Content) : got.blocks
+    await enterSession($)
+    const ledger = ledgerOf('')
+    const known: readonly File[] | undefined = got.instructionFiles ?? e.instructionFiles
+    const md = got.blocks.find((b: any) => b.name === 'claudeMd')
+    const loaded: readonly File[] = known ?? instructionParts(md?.text ?? '').map(p => ({ path: p.path, content: p.text }))
+
+    // the session moved to another folder: the first message stands, and the files answered that it lacks are sent
+    const moved = got.blocks.length === 1 && md !== undefined && [...ledger.values()].some(h => h.via === 'context')
+    if (moved) {
+      if (known === undefined) return got
+      const fresh = loaded.filter(f => {
+        const holder = holderOf('', bodyOf(String(f.content ?? '')))
+        if (holder === null || holder === f.path) return true
+        noteLeftOut('', f.path, holder, String(f.content).length)
+        return false
+      })
+      for (const f of fresh) if (!ledger.has(bodyOf(f.content))) ledger.set(bodyOf(f.content), { path: f.path, via: 'context' })
+      contextFiles = [...new Set([...contextFiles, ...loaded.map(f => String(f.path))])]
+      held.get('') && loaded.forEach(f => heldBy('').add(String(f.path)))
+      await writeMirror($)
+      return fresh.length === loaded.length ? got : { blocks: got.blocks, instructionFiles: fresh as any }
+    }
+
+    // the one copy of each text, and the host AIOS's files the session lacks
+    const plan = planFiles(loaded, await carriedFor($, loaded), inSystem)
+    plan.leftOut.forEach(l => noteLeftOut('', l.path, l.same_as, l.characters))
+    const planned = plan.added.length > 0 || plan.leftOut.length > 0 || plan.files.some((f, i) => i < loaded.length && f.content !== loaded[i]?.content)
+    const asText = known === undefined || control.context['claudeMd'] !== undefined
+    const blocks = asText ? addContent(got.blocks, plan.added) : got.blocks
     const out: { name: string; text: string }[] = []
-    let changed = adding
-    contextBlocks = blocks.map(b => {
+    let changed = planned
+    contextBlocks = blocks.map((b: any) => {
       const o = control.context[b.name]
+      const text = !asText && planned && b.name === 'claudeMd' ? renderFiles(plan.files) : b.text
       if (o === DROP) {
         changed = true
-        return { name: b.name, sent: 'dropped', text: capped(b.text) }
+        return { name: b.name, sent: 'dropped', text: capped(text) }
       }
       if (o !== undefined) {
         changed = true
         out.push({ ...b, text: o })
-        return { name: b.name, sent: 'replaced', text: capped(b.text) }
+        return { name: b.name, sent: 'replaced', text: capped(text) }
       }
       out.push(b)
-      return { name: b.name, sent: adding && b.name === 'claudeMd' ? 'content added' : 'as is', text: capped(b.text) }
+      return { name: b.name, sent: planned && b.name === 'claudeMd' ? (plan.added.length ? 'content added' : 'one copy of each') : 'as is', text: capped(text) }
     })
-    if (adding) contextFiles = [...contextFiles, (carried as Content).root + '/content/CLAUDE.md', ...(carried as Content).rules.map(r => (carried as Content).root + '/content/rules/' + r.name)]
+    contextFiles = [...loaded, ...plan.added].map(f => String(f.path))
+
+    // what the first message holds, from here on held
+    for (const [body, h] of [...ledger]) if (h.via === 'context') ledger.delete(body)
+    const sentMd = control.context['claudeMd']
+    const sentFiles = sentMd === undefined ? [...loaded.filter(f => !plan.leftOut.some(l => l.path === f.path)), ...plan.added] : instructionParts(sentMd).map(p => ({ path: p.path, content: p.text }))
+    for (const f of sentFiles) ledger.set(bodyOf(String(f.content ?? '')), { path: f.path, via: 'context' })
+    ledger.delete('')
     await writeMirror($)
-    return changed ? { blocks: out } : got
+    if (!changed) return got
+    return asText ? { blocks: out } : { blocks: out, instructionFiles: plan.files as any }
   }).catch(($, e, next) => next(e))
 
   // EVERY INJECTED MESSAGE — reminders, mode changes, mentioned files, a settings hook's output
@@ -943,7 +1245,40 @@ export const register: Register = on => {
     const got = await next(e)
     const k = attachmentKey(e)
     const o = control.attachments[k] ?? control.attachments[String(e.type)]
-    const sent = o === DROP ? 'dropped' : o !== undefined ? 'replaced' : 'as is'
+    const agent = String(e.agentId ?? '')
+    await enterSession($)
+    await storedRead($, agent)
+    // a folder's instruction files, loaded as the work enters it: one whose text this agent holds is left out
+    let text: string | null = got.text
+    if (o === undefined && typeof e.text === 'string' && isStored(agent, e.text)) {
+      // a message already sent goes as it was sent, whatever another plugin's hook makes of it this time
+      text = e.text
+    } else if (o === undefined && typeof got.text === 'string') {
+      const parts = instructionParts(got.text)
+      if (e.type === 'nested_memory') {
+        const keep = parts.filter(p => {
+          const body = bodyOf(p.text)
+          const entry = ledgerOf(agent).get(body)
+          heldBy(agent).add(p.path)
+          // Claude Code asks again about a row it already stored; the row that brought the text is never taken away
+          if (entry?.via === 'nested' && entry.path === p.path) return true
+          const holder = holderOf(agent, body)
+          if (holder !== null) {
+            noteLeftOut(agent, p.path, holder, p.text.length)
+            return false
+          }
+          if (body !== '') ledgerOf(agent).set(body, { path: p.path, via: 'nested' })
+          return true
+        })
+        if (keep.length < parts.length) text = keep.length ? keep.map(p => p.raw).join('') : null
+      } else if (e.type === 'context_sections' || e.type === 'instructions') {
+        // the first message's files, a helper agent's too, and every later sending of them
+        text = onceFor(agent, got.text, onlyNewInstructions)
+      } else if (e.type === 'skill_listing') {
+        text = onceFor(agent, got.text, onlyNewSkills)
+      }
+    }
+    const sent = o === DROP ? 'dropped' : o !== undefined ? 'replaced' : text === got.text ? 'as is' : text === e.text ? 'as it was sent before' : 'already held, left out'
     const prior = attachments.get(k + ' ' + (e.agentId ?? ''))
     attachments.set(k + ' ' + (e.agentId ?? ''), {
       key: k,
@@ -954,13 +1289,10 @@ export const register: Register = on => {
       sent,
       text: capped(got.text ?? ''),
     })
-    // a nested instruction file Claude Code loaded on its own is held, so the write step never hands it over again
-    const loadedPath = (e as any).detail?.path ?? (e as any).detail?.filePath
-    if (String(e.type) === 'nested_memory' && loadedPath) heldBy(String(e.agentId ?? '')).add(String(loadedPath))
     await writeMirror($)
     if (o === DROP) return { text: null }
     if (o !== undefined) return { text: o }
-    return got
+    return text === got.text ? got : { text }
   }).catch(($, e, next) => next(e))
 
   // A SHELL WRITE — the instructions of every folder the command writes into, handed to the model with its result
@@ -993,8 +1325,8 @@ export const register: Register = on => {
   }).catch(($, e, next) => next(e)) // replay-safe: a failure here never runs the command a second time
 
   // A FILE TOOL OUTSIDE THE SESSION'S ROOT — where Claude Code loads no folder's instructions of its own
-  for (const tool of ['Read', 'Write', 'Edit', 'NotebookEdit']) {
-    on('tool.call', { tool }, async ($, e, next) => {
+  for (const tool of ['Read', 'Write', 'Edit', 'NotebookEdit'] as const) {
+    on('tool.call', { tool } as { tool: 'Read' }, async ($, e, next) => {
       const ran: any = await next(e)
       if (ran.deny !== undefined) return ran
       const p = String((e as any).file_path ?? (e as any).notebook_path ?? '')
@@ -1012,7 +1344,21 @@ export const register: Register = on => {
     let told = received
     if (control.compactInstructions !== undefined) told = control.compactInstructions
     if (control.compactAppend) told = told ? told + '\n\n' + control.compactAppend : control.compactAppend
+    const agentId = String(e.agentId ?? '')
+    // what the conversation held is read before it is compacted: read during or just after, it is still the old one, and
+    // the files and skills sent again into the new one would be taken for held
+    await enterSession($)
+    await storedRead($, agentId)
+    const installs = e.trigger !== 'precompute' // one computed ahead changes nothing until it is used
+    const before = new Map(ledgerOf(agentId))
+    const gave = [given, listed, answers].map((m: Map<string, any>) => [m, m.get(agentId)] as const)
+    if (installs) forgetConversation(agentId)
     const result: any = await next(told === received ? e : { ...e, instructions: told })
+    if (result.skip) {
+      // nothing was compacted
+      before.forEach((h, body) => ledgerOf(agentId).set(body, h))
+      for (const [m, was] of gave) if (was) m.set(agentId, was)
+    } else if (installs) stored.delete(agentId)
     compactions.push({
       trigger: String(e.trigger),
       agent: e.agentId,

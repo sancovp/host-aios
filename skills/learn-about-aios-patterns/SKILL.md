@@ -2,6 +2,7 @@
 name: learn-about-aios-patterns
 description: WHEN you need to know what a folder owes — before making or repairing a folder, before saying an AIOS or a project is whole, or when a viewer or a check asks what is expected there — read the patterns here and run check_aios.py on the folder; it says first whether the folder is a project, a part of one or generated, then lists everything it owes, each item by the rule that owes it, as there, missing or broken.
 ---
+<xray for="what a folder owes is measured against the patterns, by what the folder is" when="making or repairing a folder, or calling an AIOS or a project whole" with="00-every-dir-has-a-claude-and-projects-nest" graded="program check_aios.py"/>
 
 # learn-about-aios-patterns — what every AIOS and every project owes, as data
 

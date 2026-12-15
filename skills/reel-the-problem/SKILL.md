@@ -1,7 +1,8 @@
 ---
 name: reel-the-problem
-description: The general attention harness lifted from HOLLYWOODWORLD's reel/dailies discipline — how a blind reader gets full comprehension of any object by converting it into an addressed readout and refusing to conclude below resolution. Use on ANY hard reasoning item where a glance-answer is tempting: IQ-test items (matrices, sequences, analogies), puzzles, tricky bugs, subtle spec questions, "what's the pattern", any problem where the first coherent answer arrives before the object has actually been read. The default (no harness) is pattern-match-at-glance-resolution ≈ IQ 130; this is the same cognition made to pay attention.
+description: "The general attention harness lifted from HOLLYWOODWORLD's reel/dailies discipline — how a blind reader gets full comprehension of any object by converting it into an addressed readout and refusing to conclude below resolution. Use on ANY hard reasoning item where a glance-answer is tempting: IQ-test items (matrices, sequences, analogies), puzzles, tricky bugs, subtle spec questions, \"what's the pattern\", any problem where the first coherent answer arrives before the object has actually been read. The default (no harness) is pattern-match-at-glance-resolution ≈ IQ 130; this is the same cognition made to pay attention."
 ---
+<xray for="a hard item is read in full at its resolution before any answer is given" when="a glance-answer is tempting on a hard reasoning item" with="00-explore-reads-everything" graded="reader"/>
 
 # REEL THE PROBLEM — the attention harness
 

@@ -1,5 +1,7 @@
 # [ENCODING] — the 13, in order, and the encoding queue
 
+<xray for="the thirteen stations, their signs and their order are the same everywhere" when="every reply, and naming the steps of anything" with="28b-every-workflow-is-a-slice-of-one-sequence" graded="reader"/>
+
 TRIGGER:[every output — the CoR primer is written in these glyphs · naming the steps of any flow, chain or procedure · citing a station]
 
 THE 13 — IN ORDER. The glyph is the ADDRESS, the symbol is the MOVE; each station's test is in the `the-thirteen` skill.

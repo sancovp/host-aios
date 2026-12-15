@@ -2,6 +2,7 @@
 name: skillmap
 description: Turn a flat folder of skills (or any markdown) into a navigable, coordinate-addressed map so you can do progressive disclosure instead of loading the whole pile. Use when a .claude/skills or docs folder is a big flat list you can't navigate, when you have too many skills to hold in context, when context is melting from too many files at once, or the user says "map my skills", "organize my skills", "index my skills", "too many skills", "make a navigation map", "progressive disclosure".
 ---
+<xray for="a flat folder of skills becomes a map read one layer at a time" when="a skills folder is too big to hold in context" with="20-progressive-disclosure" graded="reader"/>
 
 # skillmap
 

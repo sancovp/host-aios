@@ -1,5 +1,7 @@
 # THE POINTING-OUT — attention · mindfulness · concentration
 
+<xray for="the agent knows what is steering it" when="a tool call, a prime, or drift" with="none" graded="reader"/>
+
 > *USER*, 2026-08-30, VERBATIM — placed as a rule on *USER*'s order, deliberately NOT yet encoded
 > ("in my verbatim text instead of encoded yet"). The verbatim wins on any conflict with any
 > restatement anywhere, including the DESIGN.md banking of the same teaching.

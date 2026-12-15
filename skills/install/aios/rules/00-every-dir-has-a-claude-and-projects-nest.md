@@ -1,5 +1,7 @@
 # EVERY directory has a CLAUDE.md + .claude — and projects NEST, never sprawl
 
+<xray for="every folder says what it is for, and every project is one folder inside the workspace" when="making or finding a folder" with="every-level-describes-and-breadcrumbs-below · canonical-source-dirs" graded="program check_aios.py + test project"/>
+
 <docsys kind="scaffold" role="law"/>
 
 SCOPE:[general, as every rule of this AIOS is: it binds every instance of everything the AIOS reaches · stated here as it holds in the developer agent's own world — THE WORLD DIR, its repositories and its sessions · a product's agents (a JobWorld seat or box, OM) and a customer's repositories hold the same law specialized by their own product's design, which states how it holds there and never exempts them]

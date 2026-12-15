@@ -4,6 +4,7 @@ description: |
   WHAT: Pure Claude Code patterns - components and system-level architectures
   WHEN: Need to understand Claude Code components (skills, hooks, MCPs, subagents, plugins)
 ---
+<xray for="Claude Code's parts and the systems built from them are known before one is chosen" when="choosing or combining Claude Code parts" with="none" graded="reader"/>
 
 # Understand Advanced Claude Code
 

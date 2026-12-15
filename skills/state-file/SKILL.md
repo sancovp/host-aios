@@ -3,6 +3,7 @@ name: state-file
 description: Author or repair a _states.md so it is a MAP of where work is. N tables, each the process by which one type of deliverable is produced, its columns that process's general states SPECIALIZED from the construction sequence and stated once in its dev flow, rows are deliverables, every state a row has reached marked and a row never removed for having reached its last state, detail by pointer. THE LAWS are rules 28 and 28b and 29 — a procedure flow gets a 22-seq rule and is never boarded
 kind: attention-chain
 ---
+<xray for="a board is written as tables of deliverables at their states" when="a board is written or repaired" with="28-distributed-state · 28b-every-workflow-is-a-slice-of-one-sequence" graded="program check_state_files.py + guard guard_skills.py + test board"/>
 
 This is an **attention chain** — an INNER template for how to think about something (a scaffold for a section or for your thinking). Not necessarily spoken.
 

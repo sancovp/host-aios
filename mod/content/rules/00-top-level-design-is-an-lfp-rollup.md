@@ -1,5 +1,7 @@
 # 00 — THE TOP-LEVEL DESIGN IS AN LFP ROLL-UP
 
+<xray for="a top-level design is one connected explanation whose links hold the detail" when="writing to a top-level design" with="00-canonical-doc-paths · 29-state-indexes-design" graded="program check_top_level_design.py + guard guard_skills.py + test top"/>
+
 <docsys kind="canon" role="law"/>
 
 TARGET:[EACH TOP-LEVEL DESIGN — the document that is the cover over every `DESIGN.md` outside the home-unknown band beneath

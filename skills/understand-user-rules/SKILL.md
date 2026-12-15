@@ -2,6 +2,7 @@
 name: understand-user-rules
 description: "WHAT: the procedures and relations that sit behind the user-level rules — the neo4j backup and restore procedure, how the maximized-version operator pairs with the feature-close CoR, and how per-dir state relates to DESIGN.md. WHEN: backing up or restoring the precious store, running the maximized-version operator, or deciding whether a fact belongs in DESIGN.md or a `_states.md`."
 ---
+<xray for="the procedures behind the store's backup, the maximized version and per-folder state are at hand" when="backing up the store, running the maximized version, or placing a fact" with="the-precious-store · maximized-version-operator · 28-distributed-state" graded="reader"/>
 
 # Understand the user-level rules — the procedures behind them
 

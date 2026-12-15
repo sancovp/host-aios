@@ -4,6 +4,7 @@ description: |
   WHAT: Claude Code plugins — bundling and distributing components
   WHEN: Understanding or creating plugins
 ---
+<xray for="how a plugin bundles and ships parts is known" when="making or reading a plugin" with="repo-canonicity-and-publishing" graded="reader"/>
 
 # Understand Plugins
 

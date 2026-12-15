@@ -1,5 +1,7 @@
 # the-host-aios-scratchpad
 
+<xray for="unfinished work is held where every session working there will see it" when="a task starts, pauses or ends" with="21-memory-hierarchy · 28-distributed-state" graded="test note + test mode_lines"/>
+
 The TOP scratchpad: one ref per project scratchpad that has open work. Every window has it in context and
 every window shares it — change it with the Edit tool only, one line at a time, never rewrite it whole.
 

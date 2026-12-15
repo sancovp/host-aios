@@ -2,6 +2,7 @@
 name: turn
 description: Skillchain — ac:turn-observe → ac:turn-relate → ac:turn-ground → ac:turn-work → ac:turn-prove → ac:turn-update → ac:turn-tell → cor:the-turn → Loop
 ---
+<xray for="a turn runs its seven phase chains in order, then its reasoning, and loops" when="a turn is run as a skillchain" with="none" graded="reader"/>
 
 # turn — compiled skillchain
 

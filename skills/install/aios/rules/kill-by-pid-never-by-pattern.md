@@ -1,5 +1,7 @@
 # Tear down BY PID — `pkill -f` hits processes you did not launch
 
+<xray for="only the process that was started here is stopped" when="stopping any process" with="the-precious-store" graded="reader"/>
+
 PRINCIPLE:[`pkill -f <pattern>` matches EVERY process on the host whose command line contains the
 pattern · your own dev instance and the user's long-running daemon are launched by the SAME command,
 so any pattern that finds yours finds theirs · the blast is invisible in the command's own output

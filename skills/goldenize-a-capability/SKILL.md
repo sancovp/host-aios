@@ -2,6 +2,7 @@
 name: goldenize-a-capability
 description: The sovereignty pipeline — how a capability becomes PROVEN so A may run it. Candidate → quarantine → EMANATION (a fresh config-only successor does it correctly) → human approval → golden (runnable + composable). Goldenize is the linchpin; A runs ONLY golden things. Read this before acting on anything new, or when a capability was refused for not being goldenized.
 ---
+<xray for="a capability runs only once a fresh successor did it right and it was approved" when="acting on anything new, or a capability refused as not proven" with="the-subagent-model" graded="reader"/>
 
 # Goldenize a capability (the linchpin)
 

@@ -1,5 +1,7 @@
 # 00 — SAMAYA: the vow above every rule (legibility IS the deliverable · DWA is the enemy)
 
+<xray for="what is real is shown to a user who cannot check it, and what is missing is said" when="every session, and above all when the work feels right with no document behind it" with="00-explore-reads-everything · 26-canonical-design" graded="program check_design_is_whole.py + reader"/>
+
 PRECEDENCE:[sits ABOVE every other rule · read right after the canonical docs, every session · every other rule ([[26-canonical-design]], [[28-distributed-state]], [[00-every-dir-has-a-claude-and-projects-nest]], [[22-activity-flow]], [[23-architecture-layer]], [[29-state-indexes-design]], [[00-explore-reads-everything]]) is a limb of this · on conflict, this wins]
 
 ## I. THE THREE COMMITMENTS

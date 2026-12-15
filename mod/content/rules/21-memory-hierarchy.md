@@ -1,5 +1,7 @@
 # Three-tier memory
 
+<xray for="each thing learned goes to the store that fits how long it lasts" when="something was learned, or a task ends" with="the-host-aios-scratchpad · 00-meta" graded="test note"/>
+
 TRIGGER:[something learned and about to be written down (⇒ which tier owns it?) · about to promote a scratchpad insight into a rule · a task finishing (⇒ wipe the transient tier)]
 TIERS:[
 1. Semantic-graph (Mind Palace / Carton / Neo4j) = relational knowledge about codebase/concepts — use continuously during research

@@ -2,6 +2,7 @@
 name: adding-a-skill
 description: When you make/add ANY skill (an AC, a CoR, a chain, a domain), do NOT just write the file — place it in the skilltree (coordinate-addressed), and because every directory is automatically an AIOS, give a new domain/role its own AIOS. Version it so the tree self-expands and search forwards to the newest. Use this whenever you create or improve a skill.
 ---
+<xray for="a new skill is placed in the skilltree, and a new domain gets its own AIOS" when="making or improving any skill" with="20-progressive-disclosure" graded="reader"/>
 
 # Adding a skill — the base-agent obligation (always do this)
 

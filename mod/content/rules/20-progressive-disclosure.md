@@ -1,5 +1,7 @@
 # Progressive disclosure (3-tier context)
 
+<xray for="an instruction sits at the level where it is needed, with a pointer above it" when="writing in a subfolder, or placing an instruction" with="every-level-describes-and-breadcrumbs-below" graded="reader"/>
+
 <docsys kind="scaffold" role="law"/>
 
 TRIGGER:[about to write code or docs inside any subdir · entering a dir whose local rules have not been read this window · a deep subdir gaining a constraint a parent action could break]

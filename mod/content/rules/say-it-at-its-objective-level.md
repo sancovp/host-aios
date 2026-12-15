@@ -1,5 +1,7 @@
 # SAY EVERYTHING AT ITS OBJECTIVE LEVEL — never mix the levels
 
+<xray for="each statement covers exactly what it is true of" when="writing, asking or placing anything" with="correspondence-grading" graded="reader"/>
+
 TRIGGER:[about to write, say, ask or reason about anything · a ruling arrives · planning, designing, organizing ·
 writing a rule, a memory, a design, a page, a reply]
 

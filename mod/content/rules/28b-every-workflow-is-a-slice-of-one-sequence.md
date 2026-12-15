@@ -1,5 +1,7 @@
 # 28b — EVERY DEV FLOW IS A SLICE OF ONE SEQUENCE (do not invent phases; specialize)
 
+<xray for="the steps of any work are drawn from the thirteen, never invented" when="naming the steps or states of anything" with="00-encoding-notifications · 28-distributed-state" graded="program check_state_files.py + reader"/>
+
 <docsys kind="dev-flow" role="law+template"/>
 
 > This rule is the generator behind [[28-distributed-state]]'s tables. **THE SEQUENCE ITSELF IS STATED

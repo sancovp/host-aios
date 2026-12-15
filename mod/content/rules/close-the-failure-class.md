@@ -1,5 +1,7 @@
 # CLOSE THE FAILURE CLASS — a fix is the first level; the guard for its class, and for every system with its shape, is the work
 
+<xray for="a failure is fixed for every case like it, not only the one that was seen" when="a failure is found, or a fix is about to be reported" with="24-scaffold-to-harness" graded="reader"/>
+
 TRIGGER:[a failure found — an outage, a refused write, a crash, a wrong result, a cost nobody planned · a failure
 foreseeable from what was just read or measured (a limit approaching, a warning only a log carries, a guard switched
 off) · a second thing of a kind about to be made, or a fix about to be made by hand again · a pattern found lacking the abstraction that would close it · about to report a fix as done · about to say "fixed" about one instance]

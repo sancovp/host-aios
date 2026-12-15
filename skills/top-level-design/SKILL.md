@@ -2,6 +2,7 @@
 name: top-level-design
 description: Check or repair a TOP-LEVEL DESIGN so it is the book about the tree of DESIGN.md documents — every section a bridge plus its links, closing on its last line, stating only the design — check THE MASTER MAP that names every top, and check that every document is reached from the top. Use before and after any write to a top-level design or the map, before a version leaves, and to install the gate that fires on every write. THE LAWS are rules 00-top-level-design-is-an-lfp-rollup, 00-canonical-doc-paths and every-level-describes-and-breadcrumbs-below
 ---
+<xray for="a top-level design stays one connected explanation, the master map names every top, every document is reached" when="before and after a write to a top-level design or the map, and before a version leaves" with="00-top-level-design-is-an-lfp-rollup · 00-canonical-doc-paths · every-level-describes-and-breadcrumbs-below" graded="program check_top_level_design.py + program check_reachable.py + guard guard_skills.py + test top + test map + test reached"/>
 
 # top-level-design — the gates that keep each top a pure bridge document, the map whole, and every document reached
 

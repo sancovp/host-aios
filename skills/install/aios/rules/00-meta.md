@@ -1,5 +1,7 @@
 # Meta — how knowledge is organized
 
+<xray for="what matters is written down, linked and never duplicated" when="a fact worth keeping, a new document, or two sources that disagree" with="21-memory-hierarchy" graded="reader"/>
+
 TRIGGER:[any fact worth keeping (⇒ write it down) · naming a new doc · a contradiction found between two sources · deciding whether a thing is a concept or a framework]
 DO:[
 - persist everything that matters to a doc/graph (write it down or lose it)

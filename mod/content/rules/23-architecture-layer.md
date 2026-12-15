@@ -1,5 +1,7 @@
 # 23 — THE ARCHITECTURE MAP IS THE STACK DIAGRAM
 
+<xray for="each project has one drawing of its layers, drawn from its design" when="a design gains, loses or renames a part" with="26-canonical-design · 22-activity-flow" graded="guard guard_skills.py + program check_aios.py + test stack"/>
+
 <docsys kind="arch-map" role="law+template"/>
 
 TRIGGER:[a project gets its DESIGN.md (⇒ its stack is drawn THE SAME TURN — it needs no code) · any change to

@@ -1,5 +1,7 @@
 # Prompt-plane vs deterministic-plane — check the interpreter before flagging "no caller"
 
+<xray for="nothing a model reads is called unused because no code calls it" when="about to call something dead or unused" with="00-explore-reads-everything" graded="reader"/>
+
 PRINCIPLE:[the LLM is a runtime, so an artifact can be "called" with no Python calling it]
 TRIGGER:[about to write "dead / no caller / unwired / orphaned / unused"]
 PLANES:[

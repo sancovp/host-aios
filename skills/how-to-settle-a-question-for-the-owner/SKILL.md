@@ -2,6 +2,7 @@
 name: how-to-settle-a-question-for-the-owner
 description: WHEN a question only the owner can answer is found — an intent, a ruling, a string only they hold — carry it as a row of the project's OPEN table through RAISED, PUT, RULED and CLEARED, asking it with the question tool, alone and fully explained, and keeping the row at its last state.
 ---
+<xray for="a question only the owner can answer is carried as a row until it is cleared" when="a question only the owner can answer is found" with="28-distributed-state · 00-just-do-it" graded="reader"/>
 
 # how-to-settle-a-question-for-the-owner — the states of a question for the owner
 

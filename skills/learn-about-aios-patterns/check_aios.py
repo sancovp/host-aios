@@ -127,7 +127,12 @@ def generated_by(root):
         if up == d:
             break
         d = up
-    parts = root.split(os.sep)
+    # only the part of the path inside its own checkout counts: a worktree, or a checkout under a folder named `build`,
+    # is not build output because of where it sits
+    top = root
+    while not os.path.exists(os.path.join(top, ".git")) and top != os.path.dirname(top):
+        top = os.path.dirname(top)
+    parts = os.path.relpath(root, top).split(os.sep)
     hit = [p for p in parts if p in BUILD]
     if hit:
         return f"it is build output ({hit[-1]})"

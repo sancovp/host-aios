@@ -2,6 +2,7 @@
 name: adversarial-testing
 description: 'Run BEFORE writing or trusting any test. Turns tests from confirmations of the implementation into questions that could come out against it: claims named, competing explanations named, a must-admit and a must-refuse case for every check, failures settled by counterexamples, "better" decided on a population enriched on both sides, verdicts recorded with their reach. Use when writing tests, reading a green run, claiming "done/verified/stronger/better", or judging another check, search or procedure.'
 ---
+<xray for="a test is a question that could come out against the work, never a confirmation of it" when="writing or trusting a test, or claiming done or better" with="call-the-gan-when-you-think-youre-done" graded="reader"/>
 
 # Adversarial testing — a test is a question that could have come out against you
 

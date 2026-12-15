@@ -1,5 +1,7 @@
 # THE SUBAGENT MODEL — an agent sent to test, try out, play with, review or look runs on the bound model; a judge is sent only where the session cannot judge
 
+<xray for="each helper runs on the model bound for its job" when="about to send a helper" with="subagent-worktree-isolation" graded="reader"/>
+
 TARGET:[THE SUBAGENT MODEL — what this installation binds for such agents ([[user_info]] THE BINDINGS): the model they run
 on, the model a dispatch falls back to when that one refuses, the model a judge falls back to, and any model never
 dispatched · an installation that has bound none: this rule does not fire, and the report names the model each agent

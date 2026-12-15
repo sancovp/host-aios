@@ -2,6 +2,7 @@
 name: the-thirteen
 description: Read the thirteen construction stations and SPECIALIZE them before naming the steps of anything — a chain, a dev flow, a workflow, a lifecycle, a procedure, a CoR. Fire this the moment you are about to write a sequence of phases, when a rule or a config says "the 13" or "the spine" or "the construction sequence", and above all when you catch yourself INVENTING an order; the sequence already exists and a domain only fills its nouns.
 ---
+<xray for="the thirteen stations are stated in full and specialized, never invented" when="naming the steps of anything" with="00-encoding-notifications · 28b-every-workflow-is-a-slice-of-one-sequence" graded="reader"/>
 
 # THE THIRTEEN — the construction sequence, stated whole
 

@@ -1,5 +1,7 @@
 # 00 — SIZE THE CORPUS BEFORE GENERATING INTO IT (the algebra; FIRST ACTION, before any read)
 
+<xray for="a body of text is measured first, then read whole or given to readers who hold a part each" when="starting work on a project, a codebase, a book or an archive" with="00-explore-reads-everything" graded="reader"/>
+
 <docsys kind="method" role="law"/>
 
 PRINCIPLE:[an agent's knowledge at generation time IS its context window, exactly · so the first

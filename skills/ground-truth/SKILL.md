@@ -2,6 +2,7 @@
 name: ground-truth
 description: WHEN a project that exists has a DESIGN.md that is wrong, mangled or absent, or holds other written files that still say what it is, does or is meant to be, run this process on it before any other work there — gather the REALITY from every line of its code and the fully resolved VISION from every document anywhere that ever spoke about it, factor the two into one design system with every stage of every transformation written as a design, put every true status on the boards, and leave nothing in the project but design documents and code — never on a new project, never keeping an old document.
 ---
+<xray for="a project's reality and vision are gathered into one design, and nothing else is left" when="a project's design is wrong, mangled or absent" with="00-samaya · 26-canonical-design" graded="program check_design_is_whole.py + guard guard_skills.py"/>
 
 # ground-truth — the process that resolves everything a project's code and documents say into one design
 

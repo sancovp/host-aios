@@ -1,5 +1,7 @@
 # `git stash -u` DELETES EMPTY UNTRACKED DIRS — and `pop` never brings them back
 
+<xray for="empty folders that matter are not lost" when="about to stash or clean a working tree" with="top-level-session-worktree" graded="reader"/>
+
 PRINCIPLE:[`git stash push -u` runs a `git clean -fd`-shaped sweep · untracked FILES are saved and
 restored · **an empty untracked DIRECTORY is deleted and stored nowhere**, because git has no object
 for an empty dir · so `stash -u` → `stash pop` is NOT round-trip-safe on directory structure]

@@ -1,5 +1,7 @@
 # Distributed dir-state — a `_states` rule is N TABLES, one per workflow
 
+<xray for="where anything stands is a row of a board and is written nowhere else" when="something is made, moves or is found unfinished" with="28b-every-workflow-is-a-slice-of-one-sequence · 29-state-indexes-design · 26-canonical-design" graded="program check_state_files.py + guard guard_skills.py + test board"/>
+
 <docsys kind="states" role="law"/>
 
 SHAPE:[

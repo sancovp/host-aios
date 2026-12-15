@@ -2,6 +2,7 @@
 name: design-md
 description: WHEN you are about to write, change or repair a project's DESIGN.md or a page under it, or a file is added to, renamed in or removed from its code, open this skill first and write the design through it — one DESIGN.md per project at the head of a design system that covers every file of the code, why it exists and how it connects to everything else, a long explanation a linked page in its `design/` folder, the intended final state and its steps and never where anything stands — then run its coverage gate bare.
 ---
+<xray for="a design is written through its how-to and covers every file of the code" when="a DESIGN.md or a page under it is written, or a code file is added or removed" with="26-canonical-design · design-docs-keep-a-toc" graded="program check_design_covers_code.py + program check_design_is_whole.py + guard guard_skills.py + test design"/>
 
 # design-md — how to write a project's design: one `DESIGN.md` at the head of a design system that covers every file
 

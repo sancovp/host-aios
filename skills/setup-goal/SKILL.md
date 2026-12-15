@@ -2,6 +2,7 @@
 name: setup-goal
 description: Write a /goal for a long autonomous run. Use when *USER* says "set up the goal", "make the goal", "big goal", or commissions any multi-hour run, and whenever a goal file is being written or edited. Produces a short /goal prompt whose task is to complete a markdown table of stages and which lists NO condition, and the goal file, whose §2 holds that table (one row per deliverable the design requires, a column per stage, each cell filled with its proof) and the conditions about the table and what it reflects, each condition checked off with the checksum of its proof as the run goes. Never states design.
 ---
+<xray for="a long run starts from a goal whose table holds the next version, its conditions proven" when="a goal is commissioned or written" with="22-seq-write-a-goal" graded="program goal_check.py + guard guard_skills.py"/>
 
 # setup-goal — how to write the goal
 
@@ -64,7 +65,8 @@ description: Write a /goal for a long autonomous run. Use when *USER* says "set 
 - **THE STATES FILE holds deliverables' phases moving through dev flows, and nothing else.** Notes go to the
   project's own scratchpad, a committed rule, its ref in the host's top scratchpad.
 - **THE GIT LOOP IS THE AGENT'S, BY EACH REPOSITORY'S OWN RULES.** WORK — the goal file itself among it, a document —
-  is committed by its own paths on the default branch of the copy in use and pushed the same turn
+  is committed by its own paths on the default branch of the copy in use the same turn, and pushed once, with the
+  whole version the run makes
   (`top-level-session-worktree` point 2). For CODE, where a repository has a merge queue, the agent works in its own
   worktree, pushes its branch and opens the PR ready, and the CI/CD agent (its reviewer and merge queue) merges it —
   while its runner starts no job, the agent is the CI and lands every merge, its own included, by the CI design's

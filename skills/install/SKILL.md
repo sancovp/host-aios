@@ -1,6 +1,6 @@
 ---
 name: install
-description: Install the host AIOS for this machine's user — a folder of its own holding its boot config, its rules, a starter top-level design and its workspace of projects, the plugin turned on for that folder, one line in the global Claude folder pointing down to it, and that folder's line on the master map — or bring an install up to the plugin's version. Use when asked to install, set up or update the host AIOS.
+description: Install the host AIOS for this machine's user — a folder of its own holding its boot config, its rules, a starter top-level design and its workspace of projects, one line in the global Claude folder pointing down to it, and that folder's line on the master map — or bring an install up to the plugin's version. Use when asked to install, set up or update the host AIOS.
 ---
 
 # Install the host AIOS
@@ -15,9 +15,9 @@ gets only one line, pointing down to that folder. What it makes:
 | `<folder>/CLAUDE.md` | the boot config |
 | `<folder>/.claude/rules/` | the rules, the blank `user_info.md` among them (the one file the installer fills out with their bindings) |
 | `<folder>/TOP-LEVEL-DESIGN.md` | the starter top-level design — the folder's own top, placed only while absent, so it is the installer's to write as projects are made |
-| `<folder>/workspace/` | the AIOS's workspace — THE WORKSPACE, where every project the AI works in is a folder: its index `workspace/CLAUDE.md`, one line per project, placed only while absent, and its `.claude/` scaffold empty |
-| `<folder>/.claude/skills/` · `<folder>/.claude/agents/` | empty: the skills come from this plugin, turned on for the folder |
-| `<folder>/.claude/settings.json` | turns this plugin on for every session in the folder |
+| `<folder>/workspace/` | the AIOS's workspace — THE WORKSPACE, where every project the AI works in is a folder: its index `<folder>/workspace/CLAUDE.md`, one line per project, placed only while absent, and its `.claude/` scaffold empty |
+| `<folder>/.claude/skills/` · `<folder>/.claude/agents/` | empty: the skills come from this plugin, which its own install turns on for every session on the machine |
+| `<folder>/.claude/settings.json` | names this plugin as one the folder needs, so the folder still asks for it where the plugin is not installed for the user |
 | `<folder>/.claude/host-aios-install.json` | the record of every file placed, with its checksum |
 | `<global home>/CLAUDE.md` | one line: read the folder's `CLAUDE.md` before anything else — left as it is when it already points to another folder that holds an install |
 | `<global home>/rules/master-map.md` | THE MASTER MAP, a rule every session loads: its title line, then one line linking each installed folder's top-level design — written with this folder's line, or this folder's line added |

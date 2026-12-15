@@ -42,7 +42,9 @@ pass.
 THE MAP CHECK (`--map`): the map opens with its title line (a `# ` heading); every other line that is not blank is one
 map line, `- <what the top is> — [<its name>](<its top-level design>)`. It refuses: no title line · a map line with no
 link, or more than one · a link that resolves to nothing (absolute, `~/`, or relative to the map's folder) · a line
-over 200 characters · two lines naming one top · any text that is not a line.
+over 200 characters · two lines naming one top · any text that is not a line · the top-level design the installation's
+`user_info.md` binds as THE TOP-LEVEL DESIGN with no line on the map, or bound at a path where nothing is (`--user-info`
+names the file, else the nearest above the working directory, else the template's own, which binds nothing).
 
     python3 check_top_level_design.py              # every top the map names, else the bound one; exit 1 if deformed
     python3 check_top_level_design.py <path>       # any document of this shape
@@ -234,8 +236,9 @@ def _link_target(target: str, base: str) -> str:
     return os.path.realpath(p if os.path.isabs(p) else os.path.join(base, p))
 
 
-def check_map(text: str, base: str) -> list[Finding]:
-    """THE MAP CHECK — every finding about the master map's text; `base` is the map's folder."""
+def check_map(text: str, base: str, bound: str | None = None) -> list[Finding]:
+    """THE MAP CHECK — every finding about the master map's text; `base` is the map's folder; `bound` is the top-level
+    design the installation's `user_info.md` binds as THE TOP-LEVEL DESIGN, which the map must name."""
     out: list[Finding] = []
     lines = text.splitlines()
     seen: dict[str, int] = {}
@@ -273,6 +276,19 @@ def check_map(text: str, base: str) -> list[Finding]:
         seen.setdefault(target, i + 1)
     if not titled:
         out.append(Finding(1, "map_title", "<empty>", "the map is empty — it opens with its title line"))
+    if bound:
+        b = os.path.realpath(os.path.expanduser(bound))
+        if not os.path.isfile(b):
+            out.append(Finding(len(lines) + 1, "map_bound_dead", bound[:60], "user_info.md binds THE TOP-LEVEL DESIGN "
+                                                                             "at a path where nothing is — correct the "
+                                                                             "binding to the design's path"))
+        elif b not in seen:
+            out.append(Finding(len(lines) + 1, "map_missing_bound", bound[:60], "the top-level design user_info.md binds "
+                                                                                "as THE TOP-LEVEL DESIGN has no line on "
+                                                                                "the map — add `- <what the top is> — "
+                                                                                "[its top-level design](<its path>)`; "
+                                                                                "the install skill writes it when run on "
+                                                                                "the folder whose user_info.md binds it"))
     return out
 
 
@@ -478,7 +494,8 @@ def main() -> int:
         text = _read(path)
         if text is None:
             return 1
-        return _report(path, check_map(text, os.path.dirname(path)), len(text.splitlines()), a.json, map_=True)
+        bound = read_binding(a.user_info).get("design")
+        return _report(path, check_map(text, os.path.dirname(path), bound), len(text.splitlines()), a.json, map_=True)
 
     if a.path:
         paths, the_map = [os.path.abspath(os.path.expanduser(a.path))], None

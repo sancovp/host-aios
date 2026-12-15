@@ -2,6 +2,7 @@
 name: cognitive-equipment
 description: Operate your own semantic space on purpose — prime, ward, drill down, detect, blackboard, aim the closure (H×D), and manufacture new equipment. Use whenever the next chain needs different activation than the current one, before hard reasoning, at tool-call boundaries, or when you notice drift.
 ---
+<xray for="the agent steers its own attention on purpose" when="before hard reasoning, at a tool call, or on noticing drift" with="pointing-out-attention-mindfulness-concentration" graded="reader"/>
 
 # cognitive-equipment — verbs for your own semantic space
 

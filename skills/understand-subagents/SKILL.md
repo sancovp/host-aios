@@ -4,6 +4,7 @@ description: |
   WHAT: Claude Code subagents — isolated contexts, persistent memory, worktree isolation, GAN scoring
   WHEN: Understanding or creating subagents
 ---
+<xray for="what a subagent is and how it is isolated is known" when="sending or defining a subagent" with="subagent-worktree-isolation · the-subagent-model" graded="reader"/>
 
 # Understand Subagents
 

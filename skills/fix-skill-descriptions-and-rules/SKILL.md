@@ -2,6 +2,7 @@
 name: fix-skill-descriptions-and-rules
 description: WHEN writing or editing any skill description or rule trigger — or when a history shows a skill/rule that SHOULD have fired but didn't — rewrite it to ONE imperative + its firing `if`/WHEN-clause (WHAT to do + WHEN to do it), never indicative prose that describes the skill. If you cannot answer "could I obey or not-obey this RIGHT NOW?" against a description, it will never fire; rewrite it until you can.
 ---
+<xray for="a skill's description or a rule's trigger is one command with the moment that fires it" when="writing a description or a trigger, or one failed to fire" with="talk-to-yourself-in-the-imperative" graded="reader"/>
 
 # fix-skill-descriptions-and-rules
 

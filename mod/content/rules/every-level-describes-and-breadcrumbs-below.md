@@ -1,5 +1,7 @@
 # EVERY HIGHER LEVEL DESCRIBES THE LEVELS BELOW IT — AND BREADCRUMBS TO THEM, FROM THE MASTER MAP DOWN TO EVERY DOCUMENT
 
+<xray for="every document can be reached from the top, described at each step down" when="a document is written or found" with="20-progressive-disclosure · 00-canonical-doc-paths" graded="program check_reachable.py + test reached"/>
+
 <docsys kind="scaffold" role="law"/>
 
 LAW:[every higher level gives the description of the levels below it, and breadcrumbs to them · every document is reached from the top, and a program checks it]

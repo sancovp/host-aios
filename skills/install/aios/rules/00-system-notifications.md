@@ -1,5 +1,7 @@
 # [SKILLTREE] System Notifications
 
+<xray for="a program's notice about the skills folder reaches the agent" when="the notice names a fault" with="none" graded="reader"/>
+
 > This rule posts system notifications. It is **automatically managed by SkillTree**.
 > **Do not edit this rule** — it is rewritten by the decoherence check whenever the
 > SkillTree's on-disk shape drifts from its engineered (coherent) form.

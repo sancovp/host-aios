@@ -2,6 +2,7 @@
 name: compose-something-new
 description: Read the rules this skill names and compose UNDER them before composing anything new in this system — a rule, a skill, a chain, a text, a draft, a board, a term, a diagram; fire it the moment you notice you are about to make a thing that does not yet exist ("let's make a", "we wanna make a", "draft a", "mint", "compose", "write a new"), and never after the thing is written.
 ---
+<xray for="a new thing is composed under the rules that already govern its kind" when="about to make a thing that does not exist yet" with="28b-every-workflow-is-a-slice-of-one-sequence · 00-meta" graded="reader"/>
 
 # compose-something-new — the rules first, then the thing
 
@@ -77,8 +78,7 @@ kind of new thing LANDS).
    parent's description + link, and the row.
 8. **LEAVE REALIZATION TO THE OTHER BOUNDARY** (the third truth): the thing holds when a fresh
    window reads it cold and it holds — WITNESS ◐ from inside, never ⊢ by the composer.
-9. **THE FIXPOINT:** re-read the read-set + the thing from disk; no edit ⇒ closed; an edit ⇒ loop. Where the package's
-   fixpoint guard is installed, the turn's first stop is held for this pass and names the files to re-read.
+9. **THE FIXPOINT:** re-read the read-set + the thing from disk; no edit ⇒ closed; an edit ⇒ loop.
 10. **DEDICATE:** board row · DESIGN clause · gate exit code captured bare · commit by explicit
     paths · push. Then the fresh window.
 

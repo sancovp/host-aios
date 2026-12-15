@@ -2,6 +2,7 @@
 name: compress-to-the-generator
 description: Replace an enumeration with the general rule that GENERATES it, then PROBE a fresh reader to regenerate a particular member — and restore detail only where the probe comes back outlandish. Use when a document lists N rationales, choices, or instances of one kind ("why this, why this, why this"); when bringing any text down through versions toward a size; or the moment you are about to delete something because it "is only provenance."
 ---
+<xray for="a list of cases is replaced by the rule that generates them, checked by a fresh reader" when="a document lists many instances of one kind, or is being shortened" with="say-it-at-its-objective-level" graded="reader"/>
 
 # COMPRESS TO THE GENERATOR
 

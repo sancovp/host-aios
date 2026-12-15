@@ -2,6 +2,7 @@
 name: rule-draft-box
 description: The moment you think "this should be a NEW rule" — a pattern that has held 2–3 times, a correction worth keeping, an index the work keeps needing — ASK the ruleset's owner in one line, in the same reply, "should this go in rules, and where?", and park the text HERE while the question is open. This box is where an unanswered proposal waits; it is never a substitute for asking. An EXISTING rule that is wrong does not come here — rewrite it yourself, same turn (an AIOS rule in a new release, where the installation binds THE AIOS RELEASES) — and neither does a DEV FLOW, which you write, name and place yourself by the system's own law.
 ---
+<xray for="a proposed new rule waits as a draft while its question to the owner is open" when="something looks like a new rule" with="00-rules-are-live-state" graded="guard guard_skills.py + test rule_asked + test skill_rule_draft_box"/>
 
 # THE RULE-DRAFT BOX — where a proposed new rule waits while its question is open
 

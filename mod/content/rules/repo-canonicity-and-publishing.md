@@ -1,5 +1,7 @@
 # Repo canonicity + publishing — ONE hot home per artifact, edit up / publish down, never hand-edit the cold copy
 
+<xray for="each thing has one copy that is edited, and every other copy is made from it" when="publishing, or seeing two copies of one thing" with="canonical-source-dirs" graded="reader"/>
+
 CONTEXT:[cross-repo source-of-truth law · prevents split-brain (same artifact in two repos silently drifting) · same shape as the STRINGS/§C2 HOT-COLD directive · composes with [[canonical-source-dirs]] (which copy) + [[00-rules-are-live-state]] (keep the map true)]
 
 LAW:[

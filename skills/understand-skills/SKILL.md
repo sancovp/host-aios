@@ -4,6 +4,7 @@ description: |
   WHAT: Native Claude Code skills — how they work, what they give/don't give you
   WHEN: Understanding or creating skills
 ---
+<xray for="what a skill gives and does not give is known" when="making or reading a skill" with="none" graded="reader"/>
 
 # Understand Skills
 

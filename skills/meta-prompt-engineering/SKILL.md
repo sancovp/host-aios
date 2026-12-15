@@ -3,6 +3,7 @@ name: meta-prompt-engineering
 description: "How to write prompts that control LLM output quality. Read meta-prompt-engineering-guide.md — it's the compiler. The other docs are supporting reference if you need deeper detail on a specific topic."
 version: 2.0.0
 ---
+<xray for="a prompt is written to control the quality of what a model produces" when="writing a prompt for a model" with="none" graded="reader"/>
 
 # Meta-Prompt Engineering
 

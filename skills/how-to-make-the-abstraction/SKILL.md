@@ -2,6 +2,7 @@
 name: how-to-make-the-abstraction
 description: WHEN a second thing of a kind is about to be made, or a fix is about to be made by hand again — before it starts, abstract the kind into the project's own system (its compiler, its library, its generator), rebuild the first piece through it as the proof, and make the second piece through it; then lift it to a command once it is mechanical and needed across sessions, and trust it once it has an acceptance test and a test that must fail. Each fix lands in the abstraction once, so each piece costs less than the last. And when a pattern lacks the abstraction that would close it, say so first and close it before inferring anything else about it.
 ---
+<xray for="a repeated kind of work is made through the project's own system before its second piece" when="a second thing of a kind, or a fix made by hand again" with="close-the-failure-class" graded="reader"/>
 
 # how-to-make-the-abstraction — a kind made once by hand, then every piece made through it
 

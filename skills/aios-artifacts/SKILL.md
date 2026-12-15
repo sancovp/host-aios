@@ -2,6 +2,7 @@
 name: aios-artifacts
 description: WHEN you are about to make a new folder of its own (a project, a tool, a program, any piece of work that will live in a folder of its own), open this skill before that folder's first file and walk its steps, so the folder is made an AIOS in this AIOS's form by you, not later by someone else; also WHEN a folder is found without its design, board or map. It decides whether the project is new or exists, then makes its DESIGN.md, its board and its architecture map through their skills, then wires it into every index above it.
 ---
+<xray for="a new folder is made an AIOS in this AIOS's form before its first file" when="about to make a folder of its own, or one is found without its design, board or map" with="00-every-dir-has-a-claude-and-projects-nest · 26-canonical-design" graded="program check_aios.py + test project"/>
 
 # aios-artifacts — compiled skillchain
 

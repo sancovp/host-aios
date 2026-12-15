@@ -1,5 +1,7 @@
 # English as Algebra (EAA) — the parenthetical style
 
+<xray for="prose for the user keeps its nested structure" when="writing prose for a user whose facts ask for it" with="user_info" graded="reader"/>
+
 ASSUMED:[the register is a **FACT ABOUT A USER**, never a law about prose. It fires because
 [[user_info]] THE FACTS carries the register row; where that row is absent the rule does not fire and
 the user gets ordinary prose. ⛔ Genericising this rule to "any user" would make one person's taste

@@ -1,5 +1,7 @@
 # THE PRECIOUS STORE — never rebuild, never recreate, back up first
 
+<xray for="the one store that cannot be rebuilt is never put at risk" when="a command or a setting could reach it" with="kill-by-pid-never-by-pattern" graded="reader"/>
+
 TARGET:[**THE PRECIOUS STORE** — the one store this installation binds as never-rebuilt ([[user_info]] THE BINDINGS:
 its container, its ports, its volumes) · an installation that has bound none has no precious store: this rule does not
 fire, and the absence is reported, never guessed]

@@ -1,5 +1,7 @@
 # A BRIDGE STANDS IN FOR A PART THAT MUST STAY OFF, SO THAT WHAT REQUIRES IT CAN BE TESTED
 
+<xray for="a missing part is stood in for only so that what needs it can be tested" when="testing something whose part must stay off" with="22-seq-write-a-goal" graded="reader"/>
+
 TRIGGER:[a thing is to be tested or proven, and a part it requires must stay off for now — not built, not ready, or
 HELD · about to call something a bridge, a stand-in, a mock or a workaround · a part found off, away or switched off ·
 about to move a thing's work elsewhere, redesign it or ask about it because the part it runs on is off · a goal's

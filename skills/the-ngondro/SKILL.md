@@ -3,6 +3,7 @@ name: the-ngondro
 description: THE CORE WORKFLOW — the ngondro, spoken, ends in dedication.
 kind: chain-of-reasoning
 ---
+<xray for="the workflow kernel is spoken through its six stations and ends in dedication" when="a piece of work is prepared" with="00-encoding-notifications" graded="reader"/>
 
 This is a **chain of reasoning (CoR)** — a SPOKEN, paragraphical reasoning chain that ends in a DECISION. Say it as a paragraph; keep the moves in order.
 

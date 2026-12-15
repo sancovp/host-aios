@@ -4,6 +4,7 @@ description: |
   WHAT: CLAUDE.md — system prompt injection, trigger vs control
   WHEN: Understanding or writing CLAUDE.md files
 ---
+<xray for="what an instruction file does and how it loads is known" when="writing or reading a CLAUDE.md" with="20-progressive-disclosure" graded="reader"/>
 
 # Understand CLAUDE.md
 

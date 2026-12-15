@@ -1,5 +1,7 @@
 # 00 — THE DOC SYSTEM (the index of the rules that ARE the system, and where the templates live)
 
+<xray for="every kind of document has one law, one template and one check, listed in one place" when="writing a document, or sending a version" with="26-canonical-design · 28-distributed-state · 23-architecture-layer" graded="reader"/>
+
 <docsys kind="index" role="index"/>
 
 PRINCIPLE:[the design / states / dev-flow / architecture rules are ONE SYSTEM · every member carries one
@@ -20,6 +22,35 @@ release in use's `rules/` where [[user_info]] binds THE AIOS RELEASES, else `~/.
 always current, no list to go stale. A doc-system rule without the tag is a bug; tag it on sight, an AIOS rule in a
 new release
 ([[00-rules-are-live-state]]).
+
+## THE X-RAY — the tag every section of the boot config, every rule and every skill opens with
+
+```
+<xray for="…" when="…" with="…" graded="…"/>
+  for = the one thing the rule makes true · when = the moment it applies · with = the rules it works beside
+  graded = what decides whether it was followed: program <file> · guard <file> · test <check> · reader
+```
+
+DO:[before you make or change anything, find the boot-config sections, rules and skills whose `when` is this moment by their tags, and read their `graded`
+first: that is what the work will be held against, so make it to pass that · where it names a program or a guard, run or
+meet that; where it names a test, its check is asked of the finished work; where it says `reader`, ask yourself what
+someone reading the work would have to see · follow `with` to the rules that bind beside it · give a boot-config section,
+rule or skill you write or change its tag in the same change: under the section's opening tag, under the rule's title, on
+the skill's first line after its front matter · where the AIOS keeps a registry of its tags, write or change the tag in the
+registry, its one home, and let the registry's check write it into the part]
+NOT:[take the tag for the rule: it says where to look and what decides, and the rule says what to do · change a tag in its
+part where a registry holds it: the copy is refused until the registry says the same]
+
+## THE HOST AIOS'S LEVEL HOLDS THE TEMPLATE OF EVERY RULE THAT REPEATS
+
+THE TEMPLATES:[each rule that repeats inside every AIOS — its content each AIOS's own, its shape the same in all — has
+its template among the rules of the host AIOS's level · the template says what the rule is, its shape and how it is
+kept; an AIOS's instance of it, in that AIOS's own `.claude/rules/`, holds what that AIOS fills it with · the scratchpad
+is one: `the-host-aios-scratchpad` is the template, each AIOS's own scratchpad an instance of it]
+DO:[keep the template loaded beside an instance of it — they are two rules, even under one name · make an AIOS's instance
+from the template · change the shape in the template, then bring each instance to it]
+NOT:[take a template for an empty or spare copy of its instance, or leave it out of a context because an instance is
+loaded · write one AIOS's content into the template]
 
 ## THE SYSTEM — artifact kind → its LAW → its TEMPLATE → its instances
 
@@ -80,5 +111,5 @@ UNREAD and gets read, not boarded.
 
 TRIGGER:[writing any rule that governs designs / states / flows / diagrams (⇒ tag it) · finding an untagged
 member (⇒ tag it, same turn — an AIOS rule in a new release) · needing "which rules are the doc system?" (⇒ the grep) · needing a template (⇒
-the TEMPLATE column) · creating a project (⇒ it owes every artifact in the table — make them through the
+the TEMPLATE column) · a rule found at the host AIOS's level and again inside an AIOS (⇒ a template and its instance: both stay) · creating a project (⇒ it owes every artifact in the table — make them through the
 `aios-artifacts` skillchain, in its order)]

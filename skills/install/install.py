@@ -11,14 +11,18 @@ What it writes, all from its resources beside it (`aios/`, which the plugin's bu
   <folder>/TOP-LEVEL-DESIGN.md              the starter top-level design, placed only while absent: the folder's own top
   <folder>/workspace/CLAUDE.md              the workspace's index, placed only while absent: THE WORKSPACE, where every
                                             project the AI works in is a folder, one line each; its .claude/ scaffold empty
-  <folder>/.claude/skills/ · agents/        empty: the skills reach the folder from the plugin, turned on for it
-  <folder>/.claude/settings.json            turns the plugin on for every session in the folder
+  <folder>/.claude/skills/ · agents/        empty: the skills come from the plugin, which its own install turns on for the
+                                            user, so its skills and its guards reach every session on the machine
+  <folder>/.claude/settings.json            names the plugin as one the folder needs, for a machine where it is not
+                                            installed for the user
   <folder>/.claude/host-aios-install.json   the record: the version, the global home, the map, every file placed and
                                             its sha256
   <global home>/CLAUDE.md                   one line — read the folder's CLAUDE.md before anything else; a line already
                                             pointing to another folder that holds an install is left as it is
   <global home>/rules/master-map.md         THE MASTER MAP: its title line, then one line linking each folder's top-level
-                                            design — written with this folder's line, or this folder's line added to it
+                                            design — written with this folder's line, or this folder's line added to it;
+                                            and, once the folder's `user_info.md` binds THE TOP-LEVEL DESIGN to another
+                                            design that exists, that design's line too
 The global home is --global-home, else CLAUDE_CONFIG_DIR, else the home folder's `.claude`.
 
 It refuses first, changing nothing and naming each file: a target holding a file it did not write (bytes that are
@@ -101,15 +105,34 @@ def pointed_elsewhere(home: Path, folder: Path) -> Path | None:
     return other if other != folder and (other / RECORD).is_file() else None
 
 
-def map_line(folder: Path, map_dir: Path) -> str:
-    """This folder's line on the master map: what the top is, and one link to its top-level design — the link a
-    `~/` path where the folder is under the home folder, else its absolute path, and a path relative to the map's own
-    folder where that line would pass the map's limit."""
-    top, home = folder / TOP, Path.home().resolve()
+def map_line(folder: Path, map_dir: Path, top: Path | None = None) -> str:
+    """A line on the master map: what the top is, and one link to its top-level design — the folder's own top, or the
+    top its `user_info.md` binds when `top` names it. The link is a `~/` path where the design is under the home folder,
+    else its absolute path, and a path relative to the map's own folder where that line would pass the map's limit."""
+    own = top is None
+    top, home = (folder / TOP) if own else top, Path.home().resolve()
     links = [f"~/{top.relative_to(home)}"] if home in top.parents else []
     links += [str(top), os.path.relpath(top, map_dir)]
-    lines = [f"- the AIOS in {folder.name} — [its top-level design]({link})" for link in links]
+    what = f"the AIOS in {folder.name}" if own else f"the top {folder.name} binds, in {top.parent.name}"
+    lines = [f"- {what} — [its top-level design]({link})" for link in links]
     return next((x for x in lines if len(x) <= MAP_LINE_MAX), min(lines, key=len))
+
+
+def bound_top(folder: Path) -> Path | None:
+    """The top-level design the folder's filled-out `user_info.md` binds as THE TOP-LEVEL DESIGN, where it is a file
+    other than the folder's own top; a blank form binds none."""
+    p = folder / USER_INFO
+    if not p.is_file():
+        return None
+    for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.lstrip().startswith("|") and "**THE TOP-LEVEL DESIGN**" in line:
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            tick = re.search(r"`([^`]+)`", cells[-1]) if cells else None
+            if not tick:
+                return None
+            t = Path(os.path.expanduser(tick.group(1))).resolve()
+            return t if t.is_file() and t != (folder / TOP).resolve() else None
+    return None
 
 
 def links_to(line: str, target: Path, base: Path) -> bool:
@@ -121,25 +144,33 @@ def links_to(line: str, target: Path, base: Path) -> bool:
 
 
 def map_plan(home: Path, folder: Path) -> tuple[dict | None, dict | None]:
-    """The master map's action — written with this folder's line, the line added, or nothing — or its refusal."""
+    """The master map's action — written with this folder's line and the line of the top its `user_info.md` binds,
+    each missing line added, or nothing — or its refusal."""
     m = home / MAP
-    line = map_line(folder, m.parent)
-    if len(line) > MAP_LINE_MAX:
-        return None, {"path": str(m), "why": f"this folder's map line would be {len(line)} characters, over the "
-                                             f"{MAP_LINE_MAX} a map line holds — install into a folder with a shorter path"}
+    bound = bound_top(folder)
+    tops = [folder / TOP] + ([bound] if bound else [])
+    lines = [map_line(folder, m.parent), *([map_line(folder, m.parent, bound)] if bound else [])]
+    for which, line in zip(("this folder's map line", "the map line of the top its user_info.md binds"), lines):
+        if len(line) > MAP_LINE_MAX:
+            return None, {"path": str(m), "why": f"{which} would be {len(line)} characters, over the {MAP_LINE_MAX} a "
+                                                 "map line holds — install into a folder with a shorter path"}
     if m.is_symlink() or (m.exists() and not m.is_file()):
         return None, {"path": str(m), "why": "is there and is not a file it wrote"}
     if not m.exists():
-        return {"do": "place", "path": str(m), "data": f"{MAP_TITLE}\n\n{line}\n".encode("utf-8")}, None
+        return {"do": "place", "path": str(m), "data": (f"{MAP_TITLE}\n\n" + "".join(f"{x}\n" for x in lines))
+                .encode("utf-8")}, None
     text = m.read_text(encoding="utf-8", errors="replace")
     first = next((x for x in text.splitlines() if x.strip()), None)
     if first != MAP_TITLE:
         return None, {"path": str(m), "why": "a file is at the master map's place without the map's title line — a "
                                              "file this install did not write"}
-    if any(links_to(x, folder / TOP, m.parent) for x in text.splitlines() if x.startswith("- ")):
+    held = [x for x in text.splitlines() if x.startswith("- ")]
+    missing = [line for t, line in zip(tops, lines) if not any(links_to(x, t, m.parent) for x in held)]
+    if not missing:
         return {"do": "unchanged", "path": str(m), "data": None}, None
     return {"do": "add-line", "path": str(m),
-            "data": (text if text.endswith("\n") else text + "\n").encode("utf-8") + f"{line}\n".encode("utf-8")}, None
+            "data": (text if text.endswith("\n") else text + "\n").encode("utf-8")
+            + "".join(f"{x}\n" for x in missing).encode("utf-8")}, None
 
 
 def read_record(folder: Path) -> dict:

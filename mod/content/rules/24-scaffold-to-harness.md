@@ -1,5 +1,7 @@
 # Every requirement is guarded — a stack of whatever does the job, ending as a stop that corrects the agent
 
+<xray for="every requirement ends in a stop that tells the agent the right thing to do" when="a requirement or a check is written, or a fault is caught by hand" with="close-the-failure-class" graded="reader"/>
+
 <docsys kind="gate" role="law"/>
 
 TRIGGER:[a requirement the agent must meet every time — a rule, a skill's must, a dev flow's obligation, a design's law — with no guard named · about to treat an unguarded rule as optional or deferrable · a violation caught by hand · a check, a gate, a hook, a script, a test, a review or a refusal about to be written, ordered or described · a script used 2–3× (⇒ the skill that carries it)]

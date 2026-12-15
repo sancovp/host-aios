@@ -2,6 +2,7 @@
 name: how-to-lead-an-aios
 description: WHEN the work of an AIOS that has child projects is to be done — its CLAUDE.md names this skill as the starting skillchain for its children's work — lead it from its root, its board's table of child projects in hand, one agent started or resumed for each child with work left, each board written by one agent only, each child's closure moved up, the reviews dispatched by the lead, a change to the program reported up and never made, finished work opened for the owner, then a report up.
 ---
+<xray for="an AIOS with child projects is led from its root, one agent per child" when="the work of an AIOS with child projects is to be done" with="28-distributed-state · subagent-worktree-isolation" graded="reader"/>
 
 # how-to-lead-an-aios — one agent holds an AIOS, as one agent holds a piece of work
 

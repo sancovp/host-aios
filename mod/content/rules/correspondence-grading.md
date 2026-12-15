@@ -1,5 +1,7 @@
 # Correspondence grading — map each term onto what it is, then grade the match (G0–G9, never rounded)
 
+<xray for="every term is opened and mapped, and every likeness carries its grade" when="a term the work rests on, a claim that one thing is another, or a conclusion no source states" with="type-the-statement-before-you-gate-it" graded="reader"/>
+
 This ladder fixes what the words mean before anything is claimed. Every term the context uses is decoded and mapped
 onto the term that already exists for that thing, in what you know and in the field the thing belongs to, and the
 mapping is graded. Classify, never equate. A grade is honest only about a term that was decoded first.

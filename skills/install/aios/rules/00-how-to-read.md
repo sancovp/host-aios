@@ -1,5 +1,7 @@
 # HOW TO READ — Read reads, Write and Edit change, Bash finds
 
+<xray for="each tool is used for its own job: Read reads, Write and Edit change, search finds" when="opening, searching or changing a file" with="00-explore-reads-everything" graded="reader"/>
+
 TRIGGER:[looking inside a file · searching for a file or a line · changing a file · entering a folder to work in it]
 
 DO:[

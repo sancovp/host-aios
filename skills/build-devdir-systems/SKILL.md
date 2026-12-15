@@ -1,7 +1,8 @@
 ---
 name: build-devdir-systems
-description: Build a FACTORY — a directory wearing its devdir programs (.onionmorph = its LOOK in the world, .cave/automations = its MACHINES that fire on the daemon's calendar, CLAUDE.md = its WORKER agent) — and run multi-agent work through cave-teams. Use whenever the user wants to make a place in the world, give a dir a look, automate something in a dir, add a worker to a place, wire a factory, or "make stuff in our .devdir format". Triggers: "make a factory", "terraform", "give this dir a look", "add a machine/automation to this place", "add a worker here", "build a devdir system", "wire this dir into the game".
+description: "Build a FACTORY — a directory wearing its devdir programs (.onionmorph = its LOOK in the world, .cave/automations = its MACHINES that fire on the daemon's calendar, CLAUDE.md = its WORKER agent) — and run multi-agent work through cave-teams. Use whenever the user wants to make a place in the world, give a dir a look, automate something in a dir, add a worker to a place, wire a factory, or \"make stuff in our .devdir format\". Triggers: \"make a factory\", \"terraform\", \"give this dir a look\", \"add a machine/automation to this place\", \"add a worker here\", \"build a devdir system\", \"wire this dir into the game\"."
 ---
+<xray for="a folder is given its look, its machines and its worker through its devdirs" when="making a place, an automation or a worker in a folder" with="00-every-dir-has-a-claude-and-projects-nest" graded="reader"/>
 
 # Build devdir systems (the factory skill)
 
