@@ -39,8 +39,11 @@ from here. Under a `/goal`, the goal's read list is step 2's read and the goal f
    `23-architecture-layer`, the `archi-diagram` skill). A second thing of a kind, or a fix made by hand before, opens
    the `how-to-make-the-abstraction` skill first; a pattern that lacks the abstraction to close it is said first, and
    closed before anything else is inferred about it.
-5. **THE DEV SPACE.** Pull the copy in use with nothing lost, then make a worktree of its own (rule
-   `top-level-session-worktree`: CODE, and point 12); write its path into your mode line.
+5. **THE DEVSPACE.** Pull the copy in use with nothing lost, then assemble the work's filesystem in the devspace, the
+   folder `devspace/` inside this AIOS's own folder: a worktree of each repository the change touches, placed under the
+   context projects whose context the work needs (rule `top-level-session-worktree`: CODE, and point 12); the AIOS
+   itself is the one thing changed outside it, in its own development folder. Write the worktree's path into your mode
+   line.
 6. **THE CHANGE.** Make it there, through the project's own system — its compiler, its library, its generator — never by
    typing what the system computes; the project's design rewritten in the same change, every file added, renamed or
    removed given its line there — why it exists, what it connects to (rule `26-canonical-design`, the `design-md` skill

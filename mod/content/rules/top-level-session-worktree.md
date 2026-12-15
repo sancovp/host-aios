@@ -27,12 +27,16 @@ LAW:[
     on the default branch is work.
   - **CODE** — a change to what the next piece of work is made with: the project's own program — its code, its skills
     and rules, its libraries and packages, what packs its work into reusable, distributable things; when that test
-    cannot tell, the change is code. It is made only in THE DEV SPACE, which is worktrees: a worktree of the project's
-    repository off the upstream default branch, inside THE WORLD DIR, in a folder its repository ignores, never under
-    the system's temporary folders ([[subagent-worktree-isolation]]), on its own branch — developed there, merged, and
-    pulled back into the copy in use. A session in a worktree keeps this AIOS's context, the worktree's own
-    instructions loading beneath it. Only a change at the AIOS's own level — to the AIOS every session here loads, where
-    two copies of it would otherwise load — is made from a seat that loads none of it: its settings keep out every
+    cannot tell, the change is code. It is made only in THE DEVSPACE: the folder `devspace/` inside this AIOS's own
+    folder, beside its `workspace/`, where the filesystem a piece of work needs is assembled — each repository the work
+    changes pulled in as a worktree off its upstream default branch, on its own branch, placed under the folders of the
+    context projects whose context the work needs, so a session started there loads this AIOS's instructions, those
+    projects' and the repository's own, each once. The devspace is no repository's folder, so no repository counts
+    another's worktree among its files; it is never under the system's temporary folders ([[subagent-worktree-isolation]]).
+    The work is developed there, merged, and pulled back into the copy in use, and its worktree removed (point 12).
+    Every project is developed in the devspace but this AIOS itself, whose copy inside its own folder would load its
+    instructions twice: a change at the AIOS's own level — to the AIOS every session here loads — is made in its own
+    development folder outside it, its worktrees there, from a seat that loads none of it: its settings keep out every
     instruction file above it (a settings file's `claudeMdExcludes`), and the user's settings and tool servers
     (`--setting-sources project,local`, `--strict-mcp-config`); a project never needs that seat. A folder added to a
     session with `--add-dir` brings in its `CLAUDE.md` and rules only when `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`

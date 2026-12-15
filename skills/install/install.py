@@ -11,6 +11,9 @@ What it writes, all from its resources beside it (`aios/`, which the plugin's bu
   <folder>/TOP-LEVEL-DESIGN.md              the starter top-level design, placed only while absent: the folder's own top
   <folder>/workspace/CLAUDE.md              the workspace's index, placed only while absent: THE WORKSPACE, where every
                                             project the AI works in is a folder, one line each; its .claude/ scaffold empty
+  <folder>/devspace/CLAUDE.md               the devspace's index, placed only while absent: THE DEVSPACE, where every
+                                            project but the AIOS is developed, its repositories pulled in as worktrees and
+                                            arranged for the work's context, one line each; its .claude/ scaffold empty
   <folder>/.claude/skills/ · agents/        empty: the skills come from the plugin, which its own install turns on for the
                                             user, so its skills and its guards reach every session on the machine
   <folder>/.claude/settings.json            names the plugin as one the folder needs, for a machine where it is not
@@ -47,12 +50,15 @@ HERE = Path(__file__).resolve().parent
 RESOURCES = HERE / "aios"
 STARTER = HERE / "starter" / "TOP-LEVEL-DESIGN.md"
 WS_STARTER = HERE / "starter" / "workspace-CLAUDE.md"
+DS_STARTER = HERE / "starter" / "devspace-CLAUDE.md"
 RECORD = ".claude/host-aios-install.json"
 USER_INFO = ".claude/rules/user_info.md"
 TOP = "TOP-LEVEL-DESIGN.md"
 WS_INDEX = "workspace/CLAUDE.md"
-INSTALLERS_OWN = (USER_INFO, TOP, WS_INDEX)           # placed only while absent; the installer's own once placed
-EMPTY = (".claude/skills", ".claude/agents", "workspace/.claude/rules", "workspace/.claude/skills", "workspace/.claude/agents")
+DS_INDEX = "devspace/CLAUDE.md"
+INSTALLERS_OWN = (USER_INFO, TOP, WS_INDEX, DS_INDEX)  # placed only while absent; the installer's own once placed
+EMPTY = (".claude/skills", ".claude/agents", "workspace/.claude/rules", "workspace/.claude/skills", "workspace/.claude/agents",
+         "devspace/.claude/rules", "devspace/.claude/skills", "devspace/.claude/agents")
 MAP = "rules/master-map.md"
 MAP_TITLE = ("# THE MASTER MAP — every top-level design, one line and one link each; find the top that holds the work "
              "here and read only that top")
@@ -89,6 +95,7 @@ def resources() -> tuple[dict[str, bytes], dict]:
                                       + "\n").encode("utf-8")
     files[TOP] = STARTER.read_bytes()
     files[WS_INDEX] = WS_STARTER.read_bytes()
+    files[DS_INDEX] = DS_STARTER.read_bytes()
     return files, manifest
 
 

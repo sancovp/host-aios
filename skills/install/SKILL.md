@@ -16,6 +16,7 @@ gets only one line, pointing down to that folder. What it makes:
 | `<folder>/.claude/rules/` | the rules, the blank `user_info.md` among them (the one file the installer fills out with their bindings) |
 | `<folder>/TOP-LEVEL-DESIGN.md` | the starter top-level design — the folder's own top, placed only while absent, so it is the installer's to write as projects are made |
 | `<folder>/workspace/` | the AIOS's workspace — THE WORKSPACE, where every project the AI works in is a folder: its index `<folder>/workspace/CLAUDE.md`, one line per project, placed only while absent, and its `.claude/` scaffold empty |
+| `<folder>/devspace/` | THE DEVSPACE, where every project but the AIOS itself is developed: each piece of development assembles there the filesystem it needs, its repositories pulled in as worktrees and placed under the context projects the work needs; its index `<folder>/devspace/CLAUDE.md` placed only while absent, and its `.claude/` scaffold empty |
 | `<folder>/.claude/skills/` · `<folder>/.claude/agents/` | empty: the skills come from this plugin, which its own install turns on for every session on the machine |
 | `<folder>/.claude/settings.json` | names this plugin as one the folder needs, so the folder still asks for it where the plugin is not installed for the user |
 | `<folder>/.claude/host-aios-install.json` | the record of every file placed, with its checksum |
@@ -38,7 +39,7 @@ python3 "${CLAUDE_SKILL_DIR}/install.py" --folder "<folder>" [--global-home "<gl
 
 It refuses first, changing nothing and naming each file, when it would overwrite a file it did not write, or a file it
 placed that has been changed since — a file at the map's place without the map's title line among them. A second run at the same version changes nothing; a run at a newer version of the
-plugin replaces only the files it placed that are still as it placed them, and keeps the installer's `user_info.md`, top-level design and workspace index.
+plugin replaces only the files it placed that are still as it placed them, and keeps the installer's `user_info.md`, top-level design, workspace index and devspace index.
 
 ## 3. Read its report
 
@@ -50,6 +51,7 @@ past it; that is the installer's choice to make.
 
 What was placed and where, that sessions started in the folder (or under it) load the host AIOS, that
 `<folder>/.claude/rules/user_info.md` is theirs to fill out with their name and their bindings — THE WORKSPACE bound
-to `<folder>/workspace/` among them — that every project goes in that workspace, one folder each, and that
+to `<folder>/workspace/` among them — that every project goes in that workspace, one folder each, that every project
+but the AIOS itself is developed in `<folder>/devspace/`, and that
 `<folder>/TOP-LEVEL-DESIGN.md` is the folder's top, named on the master map, which each project in the workspace is
 bridged into.
