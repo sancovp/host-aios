@@ -22,3 +22,13 @@ DO:[
   carries — to the depth its size allows, since the layout shows how the logic there is meant to work; when what that
   folder states covers what you came to do, follow it
 ]
+
+EXCEPTIONS — exactly two, both about a file of ANOTHER project than the one you are working in:[
+- reading it for context only — you need to know what it says, you will not work there: read it with grep or bash,
+  so its folder's rules do not load into this session
+- editing ONE line of it, only because something changed in the project you are in and that line must follow it (a
+  bool, an optional parameter): make the edit with bash, and first say "because X changed here, Y there needs this
+  one-line change"
+]
+NOT:[stretch either exception — more than one line, an edit that does not follow a change made here, or a file of the
+project you are working in, is read with Read and changed with Write or Edit]
