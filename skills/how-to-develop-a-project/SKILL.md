@@ -29,7 +29,8 @@ from here. Under a `/goal`, the goal's read list is step 2's read and the goal f
    `ground-truth` skill), which outputs the design system through the `design-md` skill, its HALO SEEM map read during
    it where it has one; and, for a wired project, its top's top-level design (the `top-level-design` skill). What the
    design and its pages cannot answer is a page to write (the `design-md` skill), never a reason to read the code again
-   and write nothing down.
+   and write nothing down. From what was read, hold the model of the whole running system the change touches — the
+   `how-to-simulate-the-runtime` skill, a saved model checked current or a new one built and saved — before step 3.
 3. **THE BASE PRIMITIVE WORKING, THEN CONFIGURABLE YET?** First, does the primitive the work rests on exist and pass
    its live end-to-end proof (rule `00-the-work-loop`, step 0a)? Not yet ⇒ building or fixing it is the work, before any
    rename, configuration or wrapper. Then name what the project ends as and whether it hardcodes its user, its agent or
