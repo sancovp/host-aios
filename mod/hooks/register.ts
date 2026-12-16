@@ -968,8 +968,36 @@ async function changedSince($: any, marker: string, roots: string[]): Promise<st
   }
 }
 
-type WriteRecord = { tool: string; agent?: string; targets: string[]; loaded: string[] }
+type WriteRecord = { tool: string; agent?: string; targets: string[]; loaded: string[]; left_alone?: string }
 const writes: WriteRecord[] = []
+
+// ANOTHER PROJECT — a project is the nearest folder at or above a path that holds a DESIGN.md. A shell write into a
+// project whose CLAUDE.md the agent does not hold is a write into a project it is not working in: the host AIOS's rule
+// `00-how-to-read` sends that edit through the shell exactly so that project's instructions stay out of the session, so
+// none of them is handed over. A path under no project is no such write.
+export async function projectOf($: any, target: string): Promise<string | null> {
+  for (const d of foldersOf(target)) {
+    if (await $.fs.exists((d === '/' ? '' : d) + '/DESIGN.md')) return d
+  }
+  return null
+}
+
+async function isOtherProject($: any, agent: string, target: string): Promise<boolean> {
+  const project = await projectOf($, target)
+  if (project === null) return false
+  const claude = (project === '/' ? '' : project) + '/CLAUDE.md'
+  if (heldBy(agent).has(claude)) return false
+  const real = await realOf($, claude)
+  if (real && heldBy(agent).has(real)) return false
+  for (const h of ledgerOf(agent).values()) if (h.path === claude || h.path === real) return false
+  // the same project at another path (a worktree, a copy) is the same project: its CLAUDE.md compared by its text
+  try {
+    if (holderOf(agent, bodyOf(await $.fs.read(claude))) !== null) return false
+  } catch {
+    // a project with no readable CLAUDE.md is one the agent holds nothing of
+  }
+  return true
+}
 
 async function loadFor($: any, e: any, targets: string[]): Promise<string[]> {
   if (!targets.length) return []
@@ -1320,7 +1348,16 @@ export const register: Register = on => {
       const changed = marker ? await changedSince($, marker, scanRoots(plan, home)) : null
       plan.targets.push(...(changed ?? plan.guessed))
     }
-    const context = await loadFor($, e, [...new Set(plan.targets)])
+    // a write into a project the agent is not working in loads nothing of it (ANOTHER PROJECT, above)
+    const agent = String(e.agentId ?? '')
+    const mine: string[] = []
+    const others: string[] = []
+    for (const t of new Set(plan.targets)) (await isOtherProject($, agent, t) ? others : mine).push(t)
+    if (others.length) {
+      writes.push({ tool: 'Bash', agent: e.agentId, targets: others.slice(0, 50), loaded: [], left_alone: 'another project: 00-how-to-read sends this edit through the shell so its instructions stay out' })
+      await writeMirror($)
+    }
+    const context = await loadFor($, e, mine)
     return context.length ? { ...ran, context: [...(ran.context ?? []), ...context] } : ran
   }).catch(($, e, next) => next(e)) // replay-safe: a failure here never runs the command a second time
 
