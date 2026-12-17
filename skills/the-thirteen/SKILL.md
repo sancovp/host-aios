@@ -112,4 +112,5 @@ the ALIGNABLE column, per row.
 **COMPOSES:** `28b-every-workflow-is-a-slice-of-one-sequence` — the LAW that every dev flow is a slice of this, and
 where the worked specializations live · `type-the-statement-before-you-gate-it` — the stations are the STATEMENT
 TYPES, so a statement is typed by naming its station before any gate touches it · `correspondence-grading` — graded
-only AFTER typing.
+only AFTER typing, and its section THE TOWER ON TOP OF THE LADDER is how THE TOWER above is climbed in work: from a grade,
+through the part it does not keep, to the lift and the re-entry.

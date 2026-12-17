@@ -112,6 +112,45 @@ G8–G9 salience only, a source of hypotheses and never evidence.
 **A grade is a layer a correspondence occupies.** It is never promoted by restating it. A tighter layer is reached by
 expanding the correspondence (decompose it, `⟪@3^k⟫`, and check every cell), and those checks are the evidence.
 
+## The tower on top of the ladder — what a grade is for
+
+The tower of metacircularization into D∞ is on top of the grading system, and it's all one thing: graded, up to iso →
+Futamura of x → metacircularize → the Scott transition system up to D∞.
+
+A grade is a reading, and the tower is what is done with it. Let x be the thing, and the model what you hold of it: an
+answer, a design, a function, a generator.
+
+1. **GRADE.** Say how much of x the model keeps, and name the part it does not keep. That part is what is opened next.
+2. **RAISE.** Open x at that part: read the source it lives in, or run it. Put what you found into the model, check it,
+   and grade again. A grade rises because the model changed, never because the sentence did, and opening the part may
+   lower it. At G2 the model behaves as x does; at G1 it also maps back to x with nothing left over.
+3. **FUTAMURA OF x.** A model at G2 can be run in x's place: it is an interpreter for x. Given one case's particulars it
+   gives that instance of x. Make the thing that turns any particulars into an instance, and that is a compiler for x.
+   Make what makes such compilers, and that is the generator of them. In work this is the piece made by hand, then the
+   abstraction that makes it again (the `how-to-make-the-abstraction` skill), then what makes abstractions of that kind.
+   A generator built on a model below G2 makes things that are not x.
+4. **METACIRCULARIZE.** State the compiler in its own terms, and have it make itself from that statement. It comes back
+   the same, or the statement is missing something: name it and go back to 2.
+5. **LIFT.** What closed is one element of the next level (station 11 of the `the-thirteen` skill), and the grading
+   starts again there. The level above keeps the one below whole and can give it back; it holds more than the one below
+   can say, so going down again loses what the climb added.
+6. **D∞.** D∞ is when the system completes back to 0, in this sense, meaning that everything open closes back into the
+   system's own pattern, revealing it was itself all along. No run arrives there. What a run can show is one level
+   rebuilding itself, the same, from its own statement, with nothing it opened left open.
+
+**How far to climb is set by the work, and said.** To answer whether x does what y says takes 1 and 2. A second thing of
+a kind takes 3. A system that is to make and keep itself takes 4 and up. Stop at the step the work needs, and say the
+grade, what keeps it there and what would raise it.
+
+**A low grade, a gap and an open question are one thing: a part you have not opened.** Before you write one down, look
+for what settles it: where that thing is defined, configured or coded. List the files there are before you search for a
+word, since the word is never the thing: a document's "expiry" may be a config's `ttl`. Open each file that
+could hold it and grade again. Only what you looked for and did not find is a gap, and it is told with where you looked. Naming the part and stopping leaves the
+work at step 1, and puts to a person what a file already answers.
+
+**Whoever judges a level stands outside it.** The maker of a model does not close its own grade on work that will be
+built on: a run, a test or a fresh reader does.
+
 ## The laws
 
 1. **GRADE INFLATION IS THE CARDINAL ERROR.** "X **is** Y", "same machine", "this just **is** that" are G0–G1
