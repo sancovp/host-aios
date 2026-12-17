@@ -303,6 +303,7 @@ type Held = { path: string; via: 'context' | 'nested' | 'handed' }
 const ledgers = new Map<string, Map<string, Held>>() // an agent's id ('' the main session) → text → where it came from
 const leftOut = new Map<string, { path: string; same_as: string; agent?: string; characters: number; times: number }>()
 const systemSent = new Map<string, string>() // each system prompt shape → its text as sent
+const systemFiles = new Map<string, Set<string>>() // each system prompt shape → the instruction texts the system step put in it
 
 function ledgerOf(agent: string): Map<string, Held> {
   let l = ledgers.get(agent)
@@ -310,14 +311,15 @@ function ledgerOf(agent: string): Map<string, Held> {
   return l
 }
 
-// a text every system prompt seen so far carries is in every agent's context
+// a text every system prompt seen so far carries is in the main session's context; a helper agent runs on a system
+// prompt of its own, which this mod is never asked about, so nothing is taken for held by it on that ground
 function inSystem(body: string): boolean {
-  return systemSent.size > 0 && [...systemSent.values()].every(t => t.includes(body))
+  return systemSent.size > 0 && [...systemSent].every(([shape, t]) => systemFiles.get(shape)?.has(body) || t.includes(body))
 }
 
 function holderOf(agent: string, body: string): string | null {
   if (body === '') return null
-  return ledgerOf(agent).get(body)?.path ?? (inSystem(body) ? 'the system prompt' : null)
+  return ledgerOf(agent).get(body)?.path ?? (agent === '' && inSystem(body) ? 'the system prompt' : null)
 }
 
 function noteLeftOut(agent: string, path: string, sameAs: string, characters: number): void {
@@ -349,7 +351,7 @@ function onlyNewInstructions(agent: string, text: string): string | null {
     if (body === '') return true
     const entry = ledgerOf(agent).get(body)
     // a text the first message is planned to hold is in the ledger before that message brings it
-    const holder = have.get(body) ?? (entry && entry.via !== 'context' ? entry.path : undefined)
+    const holder = have.get(body) ?? (entry && entry.via !== 'context' ? entry.path : undefined) ?? (agent === '' && inSystem(body) ? 'the system prompt' : undefined)
     if (holder !== undefined) {
       noteLeftOut(agent, p.path, holder, p.text.length)
       return false
@@ -527,9 +529,11 @@ export function planFiles(loaded: readonly File[], carried: readonly Carried[], 
   }
   // the boot config is here, so the line ordering it read would bring a second copy of it
   const boot = carried.find(c => base(c.path) === 'CLAUDE.md')
+  const bootBody = boot ? bodyOf(boot.text) : ''
+  const where = boot && inSystemPrompt(bootBody) ? 'the system prompt' : 'these instructions'
   const all = [...files, ...added].map(f =>
-    boot && seen.has(bodyOf(boot.text)) && POINTER.test(String(f.content ?? '').trim())
-      ? { ...f, content: 'The host AIOS\'s boot config, ' + boot.path + ', and its rules are already in these instructions. Do not read that file to load them.' }
+    boot && (seen.has(bootBody) || inSystemPrompt(bootBody)) && POINTER.test(String(f.content ?? '').trim())
+      ? { ...f, content: 'The host AIOS\'s boot config, ' + boot.path + ', and its rules are already in ' + where + '. Do not read that file to load them.' }
       : f,
   )
   return { files: all, added, leftOut: out }
@@ -586,6 +590,74 @@ async function carriedFor($: any, files: readonly File[]): Promise<Carried[]> {
   // a session started inside an installed folder already holds its filled-out copy of these files
   const boot = bodyOf(own[0]?.text ?? '')
   return files.some(f => bodyOf(String(f.content ?? '')) === boot) ? [] : own
+}
+
+// ─── THE SYSTEM STEP: the host AIOS's boot config and rules sent as a section of the system prompt ───
+// Claude Code sends a person's instruction files in the first message, never in the system prompt. Where this copy
+// carries the host AIOS (`content/`), its boot config and rules are added to the system prompt as one section, and the
+// same texts are then left out of the first message and of every later sending, since the main session holds them. They
+// are decided once for a conversation, from the instruction files the session itself loads and from nothing else, and
+// read once, so the section's text never changes while it runs and the prompt cache stands. Claude Code renders the
+// system prompt before it plans the first message, so the decision is made at that first render, from the engine's own
+// list of the files in context; a conversation whose first system prompt went out without the section keeps its files
+// in the first message, as Claude Code sends them, and gets no section at all: no file is ever in neither place. A
+// helper agent's system prompt is its own, so helper agents keep receiving the files in their messages. The control
+// file turns it off: `system.<SYSTEM_ID>: drop`.
+
+export const SYSTEM_ID = 'host-aios:instructions'
+// the sentence Claude Code itself puts before a person's instruction files in the first message, word for word, so the
+// files carry the same standing here as there
+const SYSTEM_INTRO = 'Codebase and user instructions are shown below. Be sure to adhere to these instructions. IMPORTANT: These instructions OVERRIDE any default behavior and you MUST follow them exactly as written.'
+
+const systemSets = new Map<string, Carried[]>() // a conversation → the files its system prompt carries
+
+function dirOf(p: string): string {
+  return p.slice(0, p.lastIndexOf('/')) || '/'
+}
+
+// the files the system prompt carries, decided from the instruction files the session itself loads and from nothing
+// else: the installed AIOS folder the loaded pointer line names; else the folder of a loaded boot config; else this
+// copy's own `content/`
+async function wholeSet($: any, loaded: readonly File[]): Promise<Carried[]> {
+  const own = await ownContent($)
+  if (!own.length) return []
+  const boot = bodyOf(own[0]?.text ?? '')
+  const inside = loaded.find(f => base(String(f.path)) === 'CLAUDE.md' && bodyOf(String(f.content ?? '')) === boot)
+  const folder = pointedFolder(loaded) ?? (inside ? dirOf(String(inside.path)) : null)
+  const installed = folder ? await installedContent($, folder) : []
+  return installed.length ? installed : own
+}
+
+const sentBare = new Set<string>() // the conversations whose system prompt already went out with no section
+let deciding = false
+
+// the instruction files in the session's context now, as the engine lists them, each read from its path; null when the
+// engine gives no list
+async function loadedNow($: any): Promise<File[] | null> {
+  if (deciding) return null
+  deciding = true
+  try {
+    const usage: any = await $.session.usage({ breakdown: 'summary' })
+    const listed = usage?.context?.breakdown?.memoryFiles
+    if (!Array.isArray(listed)) return null
+    const files: File[] = []
+    for (const m of listed) {
+      try {
+        files.push({ path: String(m.path), content: await $.fs.read(String(m.path)) })
+      } catch {
+        // a listed file that cannot be read decides nothing
+      }
+    }
+    return files
+  } catch {
+    return null
+  } finally {
+    deciding = false
+  }
+}
+
+export function systemSection(set: readonly Carried[]): string {
+  return SYSTEM_INTRO + '\n\n' + set.map(c => 'Contents of ' + c.path + ':\n\n' + withoutFrontmatter(c.text).trim()).join('\n\n')
 }
 
 // ─── THE WRITE STEP: a folder's instructions loaded when a shell command writes into it ───
@@ -1159,6 +1231,15 @@ export const register: Register = on => {
       if (!(await loadControl($))) return
       if (JSON.stringify(before.context) !== JSON.stringify(control.context)) $.ui.invalidate('prompt.context')
       if (JSON.stringify(before.attachments) !== JSON.stringify(control.attachments)) $.ui.invalidate('prompt.attachment')
+      // the system step turned on or off: the system prompt and the first message are both composed again
+      if (before.system[SYSTEM_ID] !== control.system[SYSTEM_ID]) {
+        systemSets.clear()
+        sentBare.clear()
+        systemSent.clear()
+        systemFiles.clear()
+        // the system prompt is rendered afresh at every request, so only the first message is asked again
+        $.ui.invalidate('prompt.context')
+      }
       $.ui.toast(controlError ? 'prompt-mirror: control.yaml NOT loaded — ' + controlError : 'prompt-mirror: control.yaml loaded — ' + countOverrides(control) + ' override(s)')
       await writeMirror($)
     })
@@ -1194,11 +1275,31 @@ export const register: Register = on => {
       changed = true
     }
     const traits = [...(e.traits ?? [])].map(String)
+    let placed: Set<string> | undefined
+    // THE SYSTEM STEP: the host AIOS's files, one section, last; never in the one-section `bare` prompt
+    if (control.system[SYSTEM_ID] !== DROP && !traits.includes('bare') && !sent.some(s => s.id === SYSTEM_ID)) {
+      const sid = String(await $.session.id())
+      if (!systemSets.has(sid) && !sentBare.has(sid) && !traits.includes('analysis')) {
+        const files = await loadedNow($)
+        if (files) systemSets.set(sid, await wholeSet($, files))
+      }
+      const set = systemSets.get(sid) ?? []
+      if (!set.length && !traits.includes('analysis') && !deciding) sentBare.add(sid)
+      if (set.length) {
+        const text = systemSection(set)
+        sent.push({ id: SYSTEM_ID, text, scope: 'session' })
+        placed = new Set(set.map(c => bodyOf(c.text)).filter(Boolean))
+        records.push({ id: SYSTEM_ID, scope: 'session', sent: 'added', text: capped(text) })
+        changed = true
+      }
+    }
     if (!traits.includes('analysis')) {
       const shape = e.promptModel + ' ' + traits.join(',') + ' ' + composed.sections.map(s => s.id).join(',')
       const prior = prompts.get(shape)
       prompts.set(shape, { model: e.promptModel, traits, renders: (prior?.renders ?? 0) + 1, sections: records })
       systemSent.set(shape, bodyOf((changed && sent.length ? sent : composed.sections).map((s: any) => s.text).join('\n')))
+      if (placed) systemFiles.set(shape, placed)
+      else systemFiles.delete(shape)
       await writeMirror($)
     }
     // never an empty system prompt: an override that would leave none sends Claude Code's own
@@ -1214,6 +1315,20 @@ export const register: Register = on => {
     const known: readonly File[] | undefined = got.instructionFiles ?? e.instructionFiles
     const md = got.blocks.find((b: any) => b.name === 'claudeMd')
     const loaded: readonly File[] = known ?? instructionParts(md?.text ?? '').map(p => ({ path: p.path, content: p.text }))
+    // THE SYSTEM STEP: where no system prompt was rendered yet, what it carries is decided here, and it is rendered with
+    // that before the first message is planned, so that message leaves out only what was truly placed
+    const sid = String(await $.session.id())
+    if (!systemSets.has(sid)) {
+      // a system prompt already sent without the section stays so: the files go in the first message, as before
+      systemSets.set(sid, control.system[SYSTEM_ID] === DROP || sentBare.has(sid) ? [] : await wholeSet($, loaded))
+    }
+    if ((systemSets.get(sid) ?? []).length && systemSent.size === 0) {
+      try {
+        await $.prompt.compose()
+      } catch {
+        // a system prompt that cannot be rendered now holds nothing this step can count on
+      }
+    }
 
     // the session moved to another folder: the first message stands, and the files answered that it lacks are sent
     const moved = got.blocks.length === 1 && md !== undefined && [...ledger.values()].some(h => h.via === 'context')
