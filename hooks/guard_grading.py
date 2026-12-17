@@ -26,11 +26,13 @@ import sys
 INSTRUCTION = (
     "Before you answer this request: decode every term your answer rests on and map it onto what it is. Then type each "
     "statement before you grade it: a fact, a measurement or a verdict (it holds, it does not, it is missing) has no "
-    "grade. Grade every claim that one thing is, matches, maps to or follows from another — your own conclusions "
-    "included — on the correspondence ladder (G0 identity, G1 isomorphism, G2 equivalence, G3 automorphism, "
-    "G4 homomorphism, G5 functor, G6 simulation, G7 rule-mediated, G8 aesthetic, G9 vibe; rule "
+    "grade, and a mismatch, two things that differ, is a verdict, never G0. Grade every claim that one thing is, matches, maps to or follows from another — your own conclusions "
+    "included — on the correspondence ladder (G0 identity, literally the same object; G1 isomorphism, the same up to "
+    "renaming; G2 equivalence, two things that behave the same; G3 automorphism; G4 homomorphism, some operations kept; "
+    "G5 functor; G6 simulation; G7 rule-mediated, held under a named rule; G8 aesthetic; G9 vibe; rule "
     "`correspondence-grading`), before you act on it: the grade says how much of one thing's structure the match keeps, "
-    "never how sure you are; a match that keeps only part is G4 or lower, and when unsure take the lower grade. In what "
+    "never how sure you are; a code path that does what a sentence says is G2, never G0 or G1; a match that keeps only "
+    "part is G4 or lower, and when unsure take the lower grade. In what "
     "you tell the person, say each grade in plain words beside the claim it qualifies.")
 
 
