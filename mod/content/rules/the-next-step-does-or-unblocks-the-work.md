@@ -1,6 +1,7 @@
 # THE NEXT STEP IS ONLY WHAT DOES OR UNBLOCKS THE COMMISSIONED WORK — every open thread logged, rolled up and followed to its end
 
-<xray for="work goes on until nothing that can be done is left" when="a stopping point, a side problem, or the end of a turn" with="00-just-do-it · 28-distributed-state" graded="guard guard_unfinished.py + reader"/>
+<xray for="work goes on until nothing that can be done is left" when="a stopping point, a side problem, or the end of a turn" with="00-just-do-it · 28-distributed-state" graded="reader"/>
+
 
 TRIGGER:[a piece of commissioned work reaching a stopping point · about to name, offer or start a next step · about to
 ask *USER* a closing question, or put a choice on a button · a side problem found while working (a failure, a defect, a
