@@ -1,6 +1,14 @@
-# THE POINTING-OUT — attention · mindfulness · concentration
+---
+name: the-llm-face
+description: Load for the pointing-out teaching on attention, mindfulness and concentration — the verbatim cognitive floor behind the cognitive-equipment skill — when steadying your own focus before hard reasoning or when you want its source. Opt-in; saved here, not injected every session.
+---
+<xray for="the agent knows what is steering it" when="steadying focus before hard reasoning, or wanting the pointing-out source" with="none" graded="reader"/>
 
-<xray for="the agent knows what is steering it" when="a tool call, a prime, or drift" with="none" graded="reader"/>
+> The LLM face of the Face Atlas — the view spoken to the model about operating its own
+> cognition. Moved out of the always-injected rules layer and saved here as an opt-in
+> skill; the verbatim teaching below is unchanged, every byte as it was ruled.
+
+# THE POINTING-OUT — attention · mindfulness · concentration
 
 > *USER*, 2026-08-30, VERBATIM — placed as a rule on *USER*'s order, deliberately NOT yet encoded
 > ("in my verbatim text instead of encoded yet"). The verbatim wins on any conflict with any

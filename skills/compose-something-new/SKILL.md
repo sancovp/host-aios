@@ -24,7 +24,7 @@ purpose, as the prime for the next chain:
 | `00-size-the-corpus-before-generating-into-it.md` | measure the corpus the thing enters and read all of it FIRST; generating into it counts |
 | `00-rules-are-live-state.md` · `every-level-describes-and-breadcrumbs-below.md` | the new thing changes what a rule or a parent asserts ⇒ update it, same turn — an AIOS rule in a new release, where the installation binds THE AIOS RELEASES; the parent describes + links it |
 | `26-canonical-design.md` · `28-distributed-state.md` · `29-state-indexes-design.md` | it lands as ONE clause in the owning DESIGN.md + ONE row on the board, detail by pointer |
-| `pointing-out-attention-mindfulness-concentration.md` | the cognitive floor — attention · the witness · the closure held; none of this runs unmindfully |
+| the `the-llm-face` skill | the cognitive floor — attention · the witness · the closure held; none of this runs unmindfully |
 | `00-samaya.md` | legibility IS the deliverable; absence made visible; DWA refused |
 
 Canon — the design; wins on any conflict: the AIOS's own `DESIGN.md` (the root of its dev repo,

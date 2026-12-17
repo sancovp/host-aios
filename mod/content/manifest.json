@@ -1,5 +1,5 @@
 {
-  "version": "0.16.3",
+  "version": "0.17.0",
   "rules": [
     "00-canonical-doc-paths.md",
     "00-docsys.md",
@@ -41,7 +41,6 @@
     "kill-by-pid-never-by-pattern.md",
     "maximized-version-operator.md",
     "never-stash-u-to-test-a-baseline.md",
-    "pointing-out-attention-mindfulness-concentration.md",
     "prompt-plane-vs-deterministic-plane.md",
     "read-entail-adjust.md",
     "realistic-interaction-modeling.md",
