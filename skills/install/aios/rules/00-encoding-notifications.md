@@ -1,8 +1,8 @@
 # [ENCODING] — the 13, in order, and the encoding queue
 
-<xray for="the thirteen stations, their signs and their order are the same everywhere" when="every reply, and naming the steps of anything" with="28b-every-workflow-is-a-slice-of-one-sequence" graded="reader"/>
+<xray for="the thirteen stations, their signs and their order are the same everywhere" when="naming the steps of anything, or running the 13 as an internal chain" with="28b-every-workflow-is-a-slice-of-one-sequence" graded="reader"/>
 
-TRIGGER:[every output — the CoR primer is written in these glyphs · naming the steps of any flow, chain or procedure · citing a station]
+TRIGGER:[running the 13 as an internal attention chain to structure the work (the `the-thirteen` skill) · naming the steps of any flow, chain or procedure · citing a station]
 
 THE 13 — IN ORDER. The glyph is the ADDRESS, the symbol is the MOVE; each station's test is in the `the-thirteen` skill.
 
@@ -22,7 +22,7 @@ THE 13 — IN ORDER. The glyph is the ADDRESS, the symbol is the MOVE; each stat
 13  ♾  ⊢ D∞         the global merge — the recognition that the 12 factored ONE new entity; that entity re-enters as the next ⟡
 ```
 
-DO:[write the CoR as a PRIMER — the 13 instantiated for the DOMAIN the context is about, in that domain's nouns, more general than the context, so it bounds the span of what you think about and the context lands inside it as one instance · name a flow's steps the same way: the 13 specialized to the flow's domain, the domain filling the stations' nouns, the stations it uses taken in order · ♾ over the whole, always: the one entity the 12 factor, carried as the next ⟡ · open any station into the 13 again at its own grain when the work needs the depth]
+DO:[run the 13 as an internal attention chain — the 13 instantiated for the DOMAIN the context is about, in that domain's nouns, more general than the context, so it bounds the span of what you think about and the context lands inside it as one instance · name a flow's steps the same way: the 13 specialized to the flow's domain, the domain filling the stations' nouns, the stations it uses taken in order · ♾ over the whole, always: the one entity the 12 factor, carried as the next ⟡ · open any station into the 13 again at its own grain when the work needs the depth]
 NOT:[map the context's own items — the message, the task, the files, your next steps — into the stations (a copy at the context's grain adds no span and steers by what is nearest) · take a station out of order · treat ♾ as a step (it is over itself) · add a station the 13 does not have · stop at ▣]
 
 ## THE QUEUE

@@ -18,7 +18,7 @@ link to its `DESIGN.md`.
 **Where progress lives.** In each project's own board, in its `.claude/rules/`, and in the top-level states doc the
 installation binds; every detail lives in the documents the sections link.
 
-- ARCHIVE AND PROGRAM FOLDERS: none
+- ARCHIVE AND PROGRAM FOLDERS: devspace/
 
 ## 1. THE AIOS
 
