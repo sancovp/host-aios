@@ -11,6 +11,10 @@ THE SHAPE IT CHECKS:
     A `_states` rule is N TABLES, each the process by which one type of deliverable is produced:
       columns = that process's general states, stated once in its dev flow; rows = the deliverables,
       every state a row has reached marked; a row is never removed for having reached its last state.
+    The tables are ONE CHAIN, drawn in the board's one mermaid diagram: each table a node labelled with its
+      heading, one arrow from each table to the table its finished rows feed, every table reaching the ONE TOP —
+      `THE VERSIONS`, ending at `RELEASED`, on a DEV board; `THE DELIVERABLES`, ending at `DELIVERED`, on a WORK
+      board — and no other table ending there; one flow is one table, so no two tables name one dev flow.
     The architecture map, the dev flows and the design each live in their own
       rule or document, and every DESIGN.md is cohered into the top-level design.
 
@@ -54,6 +58,14 @@ MAX_CELL_CHARS = 300           # a cell is a STATE or a POINTER, never a narrati
                                # (a `## ` heading that OWNS a table is a workflow header,
                                # not prose — see _heading_owns_table below)
 MAX_TRAILING_CHARS = 400       # a short residue/pointer footer, nothing more
+                               # (the chain's one mermaid diagram is not counted in the preamble)
+
+# THE ONE TOP of each identity's board (rule 28): its heading, and its last step.
+TOP = {"DEV": ("THE VERSIONS", "RELEASED"), "WORK": ("THE DELIVERABLES", "DELIVERED")}
+_FENCE = re.compile(r"^\s*```")
+_NODE = re.compile(r'([A-Za-z_][\w-]*)\s*\[\s*"([^"]*)"\s*\]|([A-Za-z_][\w-]*)\s*\[([^\]"]*)\]')
+_EDGE = re.compile(r"([A-Za-z_][\w-]*)\s*(?:-->|==>|-\.->)\s*(?:\|[^|]*\|\s*)?([A-Za-z_][\w-]*)")
+_FLOW = re.compile(r"`([^`]+)`")
 
 _ROW = re.compile(r"^\s*\|")
 _SEPARATOR = re.compile(r"^\s*\|(\s*:?-+:?\s*\|)+\s*$")
@@ -107,6 +119,135 @@ def _has_stack(proj: str) -> bool:
     return "```mermaid" in text and "flowchart" in text and "-->" in text
 
 
+def _mermaid_blocks(lines: list[str]) -> list[tuple[int, int]]:
+    """Each ```mermaid block as (its opening fence's index, its closing fence's index)."""
+    out, start = [], None
+    for i, l in enumerate(lines):
+        if start is None and l.strip().startswith("```mermaid"):
+            start = i
+        elif start is not None and _FENCE.match(l):
+            out.append((start, i))
+            start = None
+    return out
+
+
+def _tables(lines: list[str]) -> list[dict]:
+    """Each table of the board: the heading that owns it, its header's columns, and the dev flow its phases line names."""
+    out = []
+    for i, l in enumerate(lines):
+        if not (_SECTION.match(l) and _heading_owns_table(lines, i)):
+            continue
+        name = " ".join(l.lstrip("#").split())
+        flow, columns = None, []
+        for j in range(i + 1, len(lines)):
+            if _ROW.match(lines[j]):
+                columns = [c.strip().strip("*` ") for c in lines[j].strip().strip("|").split("|")]
+                break
+            if flow is None and lines[j].lstrip("*").lower().startswith("phases"):
+                m = _FLOW.search(lines[j])
+                flow = m.group(1).split()[0] if m else None
+        out.append({"name": name, "line": i + 1, "columns": columns, "flow": flow})
+    return out
+
+
+def _check_chain(path: str, lines: list[str], mermaid: list[tuple[int, int]]) -> list[dict]:
+    """Rule 28's chain: one diagram, every table a node of it, one arrow out of each table but the top, every table
+    reaching the one top, the top its identity's, no other table ending where the top does, one table per dev flow."""
+    ident = "WORK" if os.path.basename(path).endswith("_work_states.md") else "DEV"
+    top_name, top_step = TOP[ident]
+    tables = _tables(lines)
+    out: list[dict] = []
+    if not mermaid:
+        return [{"kind": "no_chain_diagram",
+                 "detail": f"no mermaid diagram — a board's {len(tables)} table(s) are one chain, drawn in one mermaid "
+                           f"flowchart: each table a node labelled with its heading, an arrow from each table to the "
+                           f"table its finished rows feed, up to the one top, `{top_name}` (rule 28)"}]
+    if len(mermaid) > 1:
+        out.append({"kind": "many_diagrams",
+                    "detail": f"{len(mermaid)} mermaid diagrams (lines "
+                              f"{', '.join(str(a + 1) for a, _ in mermaid)}) — a board holds its tables and their ONE "
+                              f"diagram (rule 28)"})
+    a, b = mermaid[0]
+    labels: dict[str, str] = {}
+    edges: list[tuple[str, str]] = []
+    for l in lines[a + 1:b]:
+        if l.strip().startswith("%%"):
+            continue
+        for m in _NODE.finditer(l):
+            nid, label = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+            labels[nid] = " ".join(label.split())
+        bare = _NODE.sub(lambda m: m.group(1) or m.group(3), l)
+        edges += [(m.group(1), m.group(2)) for m in _EDGE.finditer(bare)]
+    by_name = {t["name"]: t for t in tables}
+    node_of = {label: nid for nid, label in labels.items()}
+    for t in tables:
+        if t["name"] not in node_of:
+            out.append({"kind": "table_not_in_chain",
+                        "detail": f"the table `{t['name']}` (line {t['line']}) is no node of the diagram — every table "
+                                  f"is a node, labelled with its heading word for word (rule 28)"})
+    for nid, label in labels.items():
+        if label not in by_name:
+            out.append({"kind": "node_names_no_table",
+                        "detail": f"the diagram's node `{nid}` is labelled {label!r}, which heads no table of the "
+                                  f"board — a node is a table, labelled with its heading word for word"})
+    nexts: dict[str, list[str]] = {}
+    for x, y in edges:
+        nexts.setdefault(x, []).append(y)
+    names = [t["name"] for t in tables if t["name"] in node_of]
+    for n in names:
+        if len(set(nexts.get(node_of[n], []))) > 1:
+            fed = ", ".join(sorted(labels.get(y, y) for y in set(nexts[node_of[n]])))
+            out.append({"kind": "feeds_two_tables",
+                        "detail": f"`{n}` has an arrow to more than one table ({fed}) — a row that finishes its "
+                                  f"table is one step of a row of the ONE table above it (rule 28)"})
+    tops = [n for n in names if not nexts.get(node_of[n])]
+    if not tops:
+        out.append({"kind": "no_top",
+                    "detail": f"every table has an arrow out — the chain has no top; its top is `{top_name}`, ending "
+                              f"at `{top_step}`, with no arrow out (rule 28)"})
+    elif len(tops) > 1:
+        out.append({"kind": "many_tops",
+                    "detail": f"{len(tops)} tables have no arrow out ({', '.join(tops)}) — there is ONE top, "
+                              f"`{top_name}`, and every other table feeds the table above it (rule 28)"})
+    for n in tops:
+        t = by_name[n]
+        if n != top_name or not t["columns"] or t["columns"][-1].upper() != top_step:
+            out.append({"kind": "wrong_top",
+                        "detail": f"the chain's top is `{n}`, ending at `{t['columns'][-1] if t['columns'] else '?'}` "
+                                  f"— the top of a {ident} board is `{top_name}`, its last step `{top_step}`: "
+                                  + ("the full version of its project released from its devspace" if ident == "DEV"
+                                     else "a deliverable handed out from its workspace") + " (rule 28)"})
+    if len(tops) == 1:
+        top = node_of[tops[0]]
+        for n in names:
+            seen, cur = set(), node_of[n]
+            while cur != top and cur not in seen and nexts.get(cur):
+                seen.add(cur)
+                cur = nexts[cur][0]
+            if cur != top:
+                out.append({"kind": "outside_the_chain",
+                            "detail": f"`{n}` does not reach the top `{tops[0]}` through the tables above it — "
+                                      f"every flow moves up to the top (rule 28)"})
+    for t in tables:
+        if t["name"] in tops or not t["columns"]:
+            continue
+        if t["columns"][-1].upper() in {s for _, s in TOP.values()}:
+            out.append({"kind": "second_top",
+                        "detail": f"`{t['name']}` (line {t['line']}) ends at `{t['columns'][-1]}` — only the top ends "
+                                  f"in a release or a deliverable; a table below it ends at the step its own flow "
+                                  f"finishes, and the version that carries it is a row of the top (rule 28)"})
+    by_flow: dict[str, list[str]] = {}
+    for t in tables:
+        if t["flow"]:
+            by_flow.setdefault(t["flow"], []).append(t["name"])
+    for flow, ts in by_flow.items():
+        if len(ts) > 1:
+            out.append({"kind": "one_flow_two_tables",
+                        "detail": f"{len(ts)} tables name the dev flow `{flow}` ({'; '.join(ts)}) — one flow is "
+                                  f"one table: fold them into one, their rows together (rule 28)"})
+    return out
+
+
 def check(path: str) -> list[dict]:
     try:
         with open(path) as fh:
@@ -121,7 +262,9 @@ def check(path: str) -> list[dict]:
         return [{"kind": "no_table",
                  "detail": "a _states file IS one table; this one has no table at all"}]
 
-    preamble = sum(len(l) + 1 for l in lines[:first_row])
+    mermaid = _mermaid_blocks(lines)
+    in_diagram = {i for a, b in mermaid for i in range(a, b + 1)}
+    preamble = sum(len(l) + 1 for i, l in enumerate(lines[:first_row]) if i not in in_diagram)
     if preamble > MAX_PREAMBLE_CHARS:
         out.append({"kind": "preamble_too_long",
                     "detail": f"{preamble:,} chars before the first row "
@@ -175,6 +318,8 @@ def check(path: str) -> list[dict]:
                                       f"the state it reached (rule 28)"})
             j += 1
 
+    out += _check_chain(path, lines, mermaid)
+
     worst = 0
     worst_line = 0
     for i, l in enumerate(lines):
@@ -213,6 +358,22 @@ FIX = {
     "essay_cell": "replace the cell's text with a pointer — the path of the design, doc or commit that holds it",
     "many_per_dir": "fold the extra boards into the dir's DEV board and its WORK board, their rows the lanes",
     "no_design": "write the dir's DESIGN.md through the design-md skill, or move these notes to the scratchpad rule",
+"no_chain_diagram": "draw the board's one mermaid flowchart between its header and its first table: a node per table "
+                        "labelled with its heading word for word, an arrow from each table to the table its finished "
+                        "rows feed, up to the top",
+    "many_diagrams": "keep one diagram, holding every table, and remove the others",
+    "table_not_in_chain": "add the table to the diagram as a node labelled with its heading, with its arrow to the table "
+                          "its finished rows feed",
+    "node_names_no_table": "label the node with its table's heading word for word, or remove the node",
+    "feeds_two_tables": "keep one arrow out of the table, to the table whose rows its finished rows are a step of",
+    "no_top": "make the top the table `THE VERSIONS` (DEV) or `THE DELIVERABLES` (WORK), with no arrow out of it",
+    "many_tops": "give every table but the top its arrow to the table its finished rows feed",
+    "wrong_top": "make the top `THE VERSIONS`, its rows the project's versions, its last step `RELEASED` (DEV board), or "
+                 "`THE DELIVERABLES`, its last step `DELIVERED` (WORK board), and point the chain's arrows up to it",
+    "outside_the_chain": "point the table's arrow at a table that reaches the top; break any loop",
+    "second_top": "end the table at the last step of its own flow, and let the version or deliverable that carries its "
+                  "finished rows be a row of the top",
+    "one_flow_two_tables": "fold the tables that name one dev flow into one table, their rows together",
     "no_stack": "draw the stack in `.claude/rules/21-architecture-diagrams.md` through the archi-diagram skill, from "
                 "the DESIGN.md",
 }
@@ -235,7 +396,9 @@ def findings_for_backlog(rows: list[tuple[str, list[dict]]], base: str) -> list[
                     f"A `_states` rule is N TABLES, each the process by which one type of "
                     f"deliverable is produced: its columns that process's general states, stated "
                     f"once in its dev flow; its rows the deliverables, every state each has "
-                    f"reached marked, a row never removed for having reached its last state. "
+                    f"reached marked, a row never removed for having reached its last state; "
+                    f"the tables one chain in one diagram, each feeding the table above it, up to "
+                    f"the one top, the project's release or deliverable. "
                     f"Then re-run "
                     f"`python3 <the state-file skill's folder>/check_state_files.py <board>`."),
                 "detail": {"path": rel, **{k: v for k, v in p.items() if k != "detail"}},

@@ -15,7 +15,11 @@ python3 "${CLAUDE_SKILL_DIR}/check_state_files.py" <project>/.claude/rules/<name
 
 It REFUSES: a file with no table · a `##` heading with no table under it (appended prose) ·
 a preamble over 1,500 chars · a cell over 300 (evidence is a POINTER, never a paragraph) ·
-more than one board per identity in a dir · a states file in a dir with no `DESIGN.md`.
+more than one board per identity in a dir · a states file in a dir with no `DESIGN.md` ·
+a board that is not ONE CHAIN: no mermaid diagram or more than one, a table the diagram leaves out or a
+node that heads no table, a table with arrows to two tables, a table that does not reach the top, no top
+or more than one, a top other than `THE VERSIONS` ending at `RELEASED` (DEV) or `THE DELIVERABLES` ending
+at `DELIVERED` (WORK), another table ending at that step, two tables naming one dev flow.
 `--json` emits the findings as a machine-readable backlog.
 
 ⛔ **RUN IT BARE AND READ WHAT IT SAYS.** Piping returns the pipe's exit code, not the gate's.
@@ -39,6 +43,26 @@ A project's AIOS has two identities, so a project has two boards, both in its `.
 `<project>_work_states.md` — what it is producing, worked in the copy in use. A project with one board today keeps it
 as its DEV board until it has work to track; the WORK board is made the first time it does. A row goes on the board
 of the identity whose work it tracks, never on the other.
+
+## THE CHAIN — one flow one table, every table feeding the one above, one top (rule 28)
+
+Each table is exactly one flow: its columns that flow's steps in order, its rows the things moving through it, a row's
+dots and text moving along it. A row that reaches its table's last step is one step of a row of the table above it, so
+information factors up, table by table, to the ONE TOP — on a DEV board `## THE VERSIONS`, a row per version, ending at
+`RELEASED`, the full version released from the devspace; on a WORK board `## THE DELIVERABLES`, ending at `DELIVERED`, a
+deliverable handed out from the workspace. No other table ends in a release or a deliverable. Draw the chain once, as a
+mermaid flowchart between the header and the first table:
+
+```mermaid
+flowchart BT
+  O["OPEN"] --> R["THE RULINGS"]
+  R --> V["THE VERSIONS"]
+```
+
+one node per table, labelled with its heading word for word, one arrow out of every table but the top. `## OPEN` and
+`## THE PROJECTS` are tables of the chain like any other. Every ruling and part of the project's `DESIGN.md` is a row of
+the table of the flow that builds it, and every row nothing blocks is moved along to its end — the gate sees the chain's
+shape; a reader of the board against the design finds a ruling with no row.
 
 ## EVERY STATE IS A ROW — and is written nowhere else (rule 28)
 

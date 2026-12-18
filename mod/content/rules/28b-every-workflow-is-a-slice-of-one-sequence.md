@@ -49,7 +49,7 @@ sequence does not have.
 | test | a task HOLDS a position between sessions | every stage runs EVERY time |
 | example | vol-08 *is* at AUDITED, and still will be tomorrow | RETRIEVE → THE CHANGE → COHERENCE SET → THE PROOF |
 | artifact | **a TABLE** in `<dir>/.claude/rules/<name>_states.md`, its states stated once in its dev flow, which the table names | **a RULE** at `<dir>/.claude/rules/22-seq-<feature>.md` |
-| shape | rows = DELIVERABLES · columns = their type's general STATES · `●` = each state reached · a row never removed for reaching its last state | the stages, in order, as obligations |
+| shape | rows = DELIVERABLES · columns = their type's general STATES · `●` = each state reached · a row never removed for reaching its last state · one table per flow, its finished rows a step of a row of the table above, up to the one top (`THE VERSIONS` · `THE DELIVERABLES`) | the stages, in order, as obligations |
 
 ⇒ **a dev flow and a state table are the same object at two grains** — the dev flow (a `22-seq-` rule, or the how-to
 skill a procedure becomes) states the flow's states once, the table names them and tracks which deliverable is where
@@ -59,6 +59,9 @@ DO:[
 - derive a flow by specializing the one sequence — Q1–Q4, then name the phases in the domain's nouns
 - give a dir one state file per identity — its DEV board, and its WORK board once it has work to track
   ([[28-distributed-state]]) — each with N tables, one per lifecycle flow that starts there
+- give each lifecycle flow ONE table, and draw it in the board's one diagram with its arrow to the table its finished
+  rows feed, up to the top — its project's release (`THE VERSIONS`, last step `RELEASED`) on a DEV board, its deliverable
+  (`THE DELIVERABLES`, last step `DELIVERED`) on a WORK board ([[28-distributed-state]])
 - write a `22-seq-<feature>.md` for each procedure flow, and for each lifecycle flow the dev flow that states its states
   once — a `22-seq-<feature>.md` or a how-to skill — which its table's phases line names
 - mark a domain UNREAD when Q1–Q4 cannot be answered, and read it before boarding it
@@ -69,6 +72,7 @@ NOT:[
 - invent a sequence from scratch when the one sequence already has the step
 - put a procedure flow in a table (nothing ever sits in one of its stages)
 - track anything that is not a dev flow — it is not a state
+- end a flow below the top in a release or a deliverable, or give one flow two tables
 ]
 
 TRIGGER:[writing or repairing any `_states.md` · adding a column to any board · a board whose
