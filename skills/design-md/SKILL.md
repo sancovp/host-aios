@@ -64,6 +64,12 @@ code again each time the question comes back is the failure this skill exists to
    `DESIGN.md` included, refers to a term by its name and a link to the registry and never restates or re-words its
    definition. A term the registry lacks is added the turn it appears; a definition that is missing is said to be
    missing and asked for, never supplied.
+10. **EVERY THING THE DESIGN NAMES CARRIES AN ID.** Every thing the design names that is built, written or released
+   — a ruling, a part, a version, a product — carries an id: capital letters, then a number (`P12`, `V0.3.0`). It is
+   declared once, in bold at the head of its statement (the id, then ` · `), or as the first cell of a row of the id
+   registry, `design/ids.md` — the page that lists every id no section heads, each with what the thing is and the
+   section that designs it. Every other mention of the id is plain. The project's board moves each thing by its id
+   (the `state-file` skill), and its gate refuses an id the design does not declare and a declared id with no row.
 
 ## HOW TO WRITE ONE — in order
 
@@ -80,7 +86,9 @@ code again each time the question comes back is the failure this skill exists to
    named, the conventions in the order they run, a protocol, a format. Each page opens by naming the sections it
    details, and says nothing a section already says in full.
 6. **List the pages** in the `CLAUDE.md` of the `design/` folder, one line each, the same line the section uses for its link.
-7. **Move every state out.** Anything you were about to write about where things stand goes to the board as a row.
+7. **Give every thing its id** (law 10): at the head of its statement, or in `design/ids.md`; then its row on the
+   board, through the `state-file` skill.
+7b. **Move every state out.** Anything you were about to write about where things stand goes to the board as a row.
 8. **Run the checks, bare, and read what each says**: this skill's coverage gate; the read-order check (the
    `design-toc` skill); the reachability check (the `top-level-design` skill), from this `DESIGN.md`.
 9. **Read it as a stranger.** Take three questions someone new to the project would ask and answer each from the

@@ -10,7 +10,7 @@ A question only the owner can answer is a deliverable of its own type, and every
 (rule `28-distributed-state`). A question the rules or the owner's earlier rulings already answer is never asked: it is
 settled from them.
 
-## THE STATES — in order, each a column of the OPEN table, `●` once reached
+## THE STATES — in order, each a column of the OPEN table, its cell empty until reached
 
 1. **RAISED** — the question named in one row, one sentence, the document that details it as its pointer.
 2. **PUT** — asked with the question tool, alone, every detail it rests on explained in the question itself, as the
@@ -24,7 +24,7 @@ settled from them.
 
 ## HOW A ROW MOVES
 
-Mark each state in its cell, `●`, once it is reached, in the same commit as the work that reached it; never remove the
+A row is the question's id and its one line (`Q3 — may the computer move first?`), an id born on the board. When a state is reached, put in its cell what shows it — where the question is detailed, the commit or the document that holds the answer, as a path from the board, `path#text` or `git:<commit>` — never a mark, in the same commit as the work that reached it; the row's last cell, `NEXT`, names the table of the flow the answer feeds; never remove the
 row for having reached CLEARED (rule `28-distributed-state`). When every open question waits on the owner, put them all
 at once, in as few calls of the question tool as it allows.
 
@@ -32,3 +32,14 @@ at once, in as few calls of the question tool as it allows.
 
 - RULED → the owning document rewritten to state the answer (rule `read-entail-adjust`)
 - an answer that changes the program → the `how-to-develop-a-project` skill
+
+## THE SIGNATURE
+
+```signature
+flow: OPEN
+takes: Q R — a question for the owner · ids: board
+RAISED: evidence
+PUT: evidence
+RULED: evidence
+CLEARED: evidence
+```

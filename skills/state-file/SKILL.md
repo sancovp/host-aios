@@ -1,6 +1,6 @@
 ---
 name: state-file
-description: Author or repair a _states.md so it is a MAP of where work is. N tables, each the process by which one type of deliverable is produced, its columns that process's general states SPECIALIZED from the construction sequence and stated once in its dev flow, rows are deliverables, every state a row has reached marked and a row never removed for having reached its last state, detail by pointer. THE LAWS are rules 28 and 28b and 29 — a procedure flow gets a 22-seq rule and is never boarded
+description: Author or repair a _states.md so it is a MAP of where work is. N tables, each the process by which one type of deliverable is produced, its columns that process's general states SPECIALIZED from the construction sequence and stated once in its dev flow, each row an id the design declares, each step's cell empty or what the step output for that id, the last cell the flow it goes to next, up to RELEASE or DELIVER, a row never removed for having reached its last step. Its gate checks every cell against what exists and writes the cells it can compute. THE LAWS are rules 28 and 28b and 29 — a procedure flow gets a 22-seq rule and is never boarded
 kind: attention-chain
 ---
 <xray for="a board is written as tables of deliverables at their states" when="a board is written or repaired" with="28-distributed-state · 28b-every-workflow-is-a-slice-of-one-sequence" graded="program check_state_files.py + guard guard_skills.py + test board"/>
@@ -13,13 +13,17 @@ This is an **attention chain** — an INNER template for how to think about some
 python3 "${CLAUDE_SKILL_DIR}/check_state_files.py" <project>/.claude/rules/<name>_states.md
 ```
 
-It REFUSES: a file with no table · a `##` heading with no table under it (appended prose) ·
-a preamble over 1,500 chars · a cell over 300 (evidence is a POINTER, never a paragraph) ·
-more than one board per identity in a dir · a states file in a dir with no `DESIGN.md` ·
-a board that is not ONE CHAIN: no mermaid diagram or more than one, a table the diagram leaves out or a
-node that heads no table, a table with arrows to two tables, a table that does not reach the top, no top
-or more than one, a top other than `THE VERSIONS` ending at `RELEASED` (DEV) or `THE DELIVERABLES` ending
-at `DELIVERED` (WORK), another table ending at that step, two tables naming one dev flow.
+Run it with `--write` first, then bare. `--write` writes every cell a check computes from what exists; bare, it
+REFUSES: a file with no table · a `##` heading with no table under it (appended prose) · a preamble over 1,500 chars ·
+a cell over 300 · more than one board per identity in a dir · a states file in a dir with no `DESIGN.md` ·
+a board that is not ONE CHAIN: no mermaid diagram or more than one, a table the diagram leaves out or a node that heads
+no table, an arrow a row's `NEXT` makes left undrawn, a table that does not reach the top, no top or more than one, a
+top other than `THE VERSIONS` ending at `RELEASED` (DEV) or `THE DELIVERABLES` ending at `DELIVERED` (WORK), another
+table ending at that step, two tables naming one dev flow ·
+a board that DOES NOT AGREE WITH WHAT EXISTS: a table that moves no ids, a table with no signature or with other steps
+than its signature's, a row with no id or an id its flow does not take, an id the design does not declare, an id the
+design declares that is a row of no table, a `NEXT` naming no table or no row, a cell that says done whose check fails
+(a path that is not there, a commit the branch does not hold, a mark), an empty cell whose computed check passes.
 `--json` emits the findings as a machine-readable backlog.
 
 ⛔ **RUN IT BARE AND READ WHAT IT SAYS.** Piping returns the pipe's exit code, not the gate's.
@@ -30,9 +34,8 @@ did not check it.
 first, so the per-dir `DESIGN.md` check reads the board's own dir, whatever the cwd.
 
 ⇒ **A rule that binds to a gate must CARRY the gate** — rules 28 and 28b bind to this one, so it
-ships here rather than being reached for. ⛔ **NOT rule 29.** 29 governs POINTERS (*every row
-carries a path*) and this gate never checks whether a row's pointer RESOLVES; claiming 29 binds
-here would advertise a detection that does not exist. Whether it should is an open board question. ([[24-scaffold-to-harness]]: the rules bind
+ships here rather than being reached for. A row's pointer (rule 29) is its id, and the gate checks that the design
+declares it and that every path a cell names exists. ([[24-scaffold-to-harness]]: the rules bind
 whether or not it runs; this script is the code layer of the board's guard, and the stop that runs it refuses with the
 fix.)
 
@@ -44,35 +47,104 @@ A project's AIOS has two identities, so a project has two boards, both in its `.
 as its DEV board until it has work to track; the WORK board is made the first time it does. A row goes on the board
 of the identity whose work it tracks, never on the other.
 
-## THE CHAIN — one flow one table, every table feeding the one above, one top (rule 28)
+## THE FORM — ids from the design, moved through flows, to one closure (rule 28)
 
-Each table is exactly one flow: its columns that flow's steps in order, its rows the things moving through it, a row's
-dots and text moving along it. A row that reaches its table's last step is one step of a row of the table above it, so
-information factors up, table by table, to the ONE TOP — on a DEV board `## THE VERSIONS`, a row per version, ending at
-`RELEASED`, the full version released from the devspace; on a WORK board `## THE DELIVERABLES`, ending at `DELIVERED`, a
-deliverable handed out from the workspace. No other table ends in a release or a deliverable. Draw the chain once, as a
-mermaid flowchart between the header and the first table:
+**1. The design declares the ids.** Every thing the project's design names that is built, written or released carries
+an id — capital letters, then a number: `B1`, `V0.1.0`. Declare it in bold at the head of its statement in `DESIGN.md`:
+
+```
+- **B1 · the board.** A three by three grid, drawn after every move.
+- **V0.1.0 · the first version.** The board and two human players.
+```
+
+or, for a thing no section heads, as a row of the page `design/ids.md` (`| **B2** | the win check — §2 |`). Declare an
+id once; write it plain everywhere else. A thing born in the work and not in the design — a question for the owner, a
+child project, a run — gets its id in the board row that opens it, with its one line: `Q1 — may the computer move first?`.
+
+**2. Each flow states its signature.** One flow is one table. The dev flow (`22-seq-<feature>.md`) or how-to skill that
+states the flow's steps holds its signature, a block this gate reads:
+
+````
+```signature
+flow: THE GAME
+takes: B — a piece of the game · ids: design
+DESIGNED: declared
+BUILT: evidence
+PROVEN: evidence
+```
+````
+
+`flow` is the table's heading. `takes` lists the id prefixes the flow accepts; `ids: design` when the design declares
+them, `ids: board` when they are born on the board. Each further line is one step, in order, and the check its done
+state must pass: `declared` (the design declares the id) · `evidence` (the cell names what shows it) · `contains
+<path> "<text>"` · `git <ref> <path> "<text>"` · `version <path> <key> {n}` · `carried` (every row whose `NEXT` names
+this row is done) · `child-short` / `child-clear` (a child project's boards) · `cmd <command>` — `{id}` is the row's
+id, `{n}` the id without its prefix, a path is read from the signature's own folder. A flow is reified as it works: its table and
+signature begin with the first step an id has passed — a design thing has passed `declared` the moment the design
+declares it — and a step is added to both only once an id has passed it; never write steps nothing has gone through.
+The signatures of `## OPEN` (RAISED → PUT → RULED → CLEARED, ids `Q` or `R`, born on the board) and `## THE PROJECTS`
+(OUTSTANDING → CLEAR, ids `C`, the row's line naming the child's folder in backticks) are known to the gate, and so are the closures': `## THE VERSIONS` (MADE, `carried` → RELEASED, `evidence`, ids `V`)
+and `## THE DELIVERABLES` (MADE, `carried` → DELIVERED, `evidence`, ids `DL`); a project whose release has other steps
+states its own signature in its release flow and names that file on the table's phases line.
+
+**3. The board moves the ids.** Between its header and its first table, one mermaid flowchart: a node per table,
+labelled with its heading word for word, an arrow from a table to each table its rows go to next. Then the tables:
+
+````
+# game — THE BOARD
 
 ```mermaid
 flowchart BT
-  O["OPEN"] --> R["THE RULINGS"]
-  R --> V["THE VERSIONS"]
+  G["THE GAME"] --> V["THE VERSIONS"]
 ```
 
-one node per table, labelled with its heading word for word, one arrow out of every table but the top. `## OPEN` and
-`## THE PROJECTS` are tables of the chain like any other. Every ruling and part of the project's `DESIGN.md` is a row of
-the table of the flow that builds it, and every row nothing blocks is moved along to its end — the gate sees the chain's
-shape; a reader of the board against the design finds a ruling with no row.
+## THE GAME
+Phases (`22-seq-make-a-piece.md`): DESIGNED → BUILT → PROVEN
+
+| id | DESIGNED | BUILT | PROVEN | NEXT |
+|---|:-:|:-:|:-:|---|
+| B1 | `../../DESIGN.md` | `../../game.py` | `../../test_game.py#test_board` | RELEASE · V0.1.0 |
+| B2 | `../../DESIGN.md` |  |  | RELEASE · V0.1.0 |
+
+## THE VERSIONS
+Phases: MADE → RELEASED
+
+| id | MADE | RELEASED |
+|---|:-:|:-:|
+| V0.1.0 |  |  |
+````
+
+- the phases line opens with the flow's file in backticks, a path from the board (here a dev flow beside it); a
+  universal table needs none
+- a row is one id: alone in its first cell when the design declares it; `ID — its one line` when it is born on the board
+- a step's cell is EMPTY until the step is done, then holds what the step output for that id: a path from the board
+  that exists, `path#text` (a file that holds the text — a test's name, a heading), or `git:<commit>`; several joined
+  by ` · `. Never `●`, a word of status or a note — the gate refuses a cell that says done with nothing behind it
+- a cell whose check computes (`declared`, `contains`, `carried` …) is written by `--write`, never by hand
+- `NEXT` is the table the id goes to when it leaves this one, with the id of the row that carries it once known
+  (`THE ART · A2`), or the closure: `RELEASE` on a DEV board, `DELIVER` on a WORK board, with the version or the
+  deliverable that carries it (`RELEASE · V0.1.0`)
+- the ONE TOP is the closure's table, with no `NEXT`: `## THE VERSIONS` ending at `RELEASED` on a DEV board,
+  `## THE DELIVERABLES` ending at `DELIVERED` on a WORK board. A version is made when everything it carries is done
+  (`MADE: carried`). Its end is where the task says: the merged pull request and what runs it, or where the
+  deliverable is handed to. When an id closes, update everything it touched and start the next work back at the top
+- flows nest: a step is the smallest flow, a table is done for an id when every step is, and that is one step of the
+  row that carries it in the next table, up to the closure
+- every id the design declares is a row of the table of the flow that builds it; a row is never removed for having
+  reached its last step, and every row nothing blocks is moved along to its end
+
+**4. Run the gate with `--write`, then bare**, after every change to the board, to the design's ids, or to a file a
+cell names, and act on what it says.
 
 ## EVERY STATE IS A ROW — and is written nowhere else (rule 28)
 
-Where anything stands — built or not, how far, measured, missing, in pieces — is a row of a board, and it is written
+Where anything stands — built or not, how far, measured, missing, in pieces — is a row of a board — an id and what its flow's steps output for it — and it is written
 nowhere else: never in a design, a `CLAUDE.md`, a rule, a skill, a note or a scratchpad, and never in code — a comment,
 a docstring or a message string says only what the code beside it does and why it is shaped so, never whether something
 else is built, works, is reached, is pending, is disabled or was changed. A status statement found in code is removed
 the turn it is found, and its claim is put to a run before it is repeated. A position no dev flow yet
 defines is defined in the same change as its row: the dev flow (a `22-seq-<feature>.md`, or the how-to skill that
-states its states) names the state, the table gets its column, then the row is written. A design found holding state
+states its states) names the step and its check in the flow's signature, the table gets its column, then the row is written. A design found holding state
 has each passage of it fenced where it stands (rule `26-canonical-design`); whoever next works on its project moves each
 fenced passage here, as rows, and the fence is removed only once the state is reconciled and every intended thing is
 built as intended.

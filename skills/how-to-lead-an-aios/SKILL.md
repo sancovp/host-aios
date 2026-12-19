@@ -33,7 +33,7 @@ in work mode: you change none of the program.
    (rule `subagent-worktree-isolation`): Claude Code does not stop a helper agent from launching one, as measured, so
    say it in each child's prompt.
 5. **EACH CHILD'S CLOSURE, MOVED UP.** When a child's agent reports its work done, read that child's boards, then move
-   the child's cell on your table — CLEAR once no row of its boards stands short of its last state — in the same commit
+   the child's cell on your table — a row `C1 — <the child> — `<its folder>``, an id born on the board, whose two cells the state-file gate writes with `--write`: CLEAR once no row of its boards stands short of its last state — in the same commit
    as the work that moved it, the gate the `state-file` skill carries run bare on your board.
 6. **THE REVIEWS AND THE TESTS.** A child's agent dispatches none, so when a child reports a substantial change done,
    you call its review (rule `call-the-gan-when-you-think-youre-done`, the `make-everything-better-gan` skill) and any
@@ -64,3 +64,12 @@ in work mode: you change none of the program.
 - each OUTSTANDING child → that child's own starting skillchain, which its `CLAUDE.md` names, called by its agent
 - a change a child reported → the `how-to-develop-a-project` skill, for the development session that makes it
 - a new child project to be made → the `aios-artifacts` skillchain, in a work session
+
+## THE SIGNATURE
+
+```signature
+flow: THE PROJECTS
+takes: C — a child project · ids: board
+OUTSTANDING: child-short
+CLEAR: child-clear
+```

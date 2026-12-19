@@ -194,12 +194,6 @@ def _check_chain(path: str, lines: list[str], mermaid: list[tuple[int, int]]) ->
     for x, y in edges:
         nexts.setdefault(x, []).append(y)
     names = [t["name"] for t in tables if t["name"] in node_of]
-    for n in names:
-        if len(set(nexts.get(node_of[n], []))) > 1:
-            fed = ", ".join(sorted(labels.get(y, y) for y in set(nexts[node_of[n]])))
-            out.append({"kind": "feeds_two_tables",
-                        "detail": f"`{n}` has an arrow to more than one table ({fed}) — a row that finishes its "
-                                  f"table is one step of a row of the ONE table above it (rule 28)"})
     tops = [n for n in names if not nexts.get(node_of[n])]
     if not tops:
         out.append({"kind": "no_top",
@@ -221,9 +215,14 @@ def _check_chain(path: str, lines: list[str], mermaid: list[tuple[int, int]]) ->
         top = node_of[tops[0]]
         for n in names:
             seen, cur = set(), node_of[n]
-            while cur != top and cur not in seen and nexts.get(cur):
-                seen.add(cur)
-                cur = nexts[cur][0]
+            todo = [cur]
+            while todo:
+                cur = todo.pop()
+                if cur == top:
+                    break
+                if cur not in seen:
+                    seen.add(cur)
+                    todo += nexts.get(cur, [])
             if cur != top:
                 out.append({"kind": "outside_the_chain",
                             "detail": f"`{n}` does not reach the top `{tops[0]}` through the tables above it — "
@@ -241,10 +240,504 @@ def _check_chain(path: str, lines: list[str], mermaid: list[tuple[int, int]]) ->
         if t["flow"]:
             by_flow.setdefault(t["flow"], []).append(t["name"])
     for flow, ts in by_flow.items():
-        if len(ts) > 1:
+        held = signatures_in(os.path.expanduser(flow) if flow.startswith("~")
+                             else os.path.join(os.path.dirname(os.path.abspath(path)), flow))
+        if len(ts) > 1 and not all(t in held for t in ts):
             out.append({"kind": "one_flow_two_tables",
                         "detail": f"{len(ts)} tables name the dev flow `{flow}` ({'; '.join(ts)}) — one flow is "
                                   f"one table: fold them into one, their rows together (rule 28)"})
+    return out
+
+
+# ── THE IDS, THE SIGNATURES AND THE CHECK AGAINST WHAT EXISTS (rule 28: a board is never stale) ──────────────────────
+# A table's first column is `id`, its last `NEXT` (the top has none), and the columns between are its flow's steps.
+# The flow's signature, a ```signature block in the dev flow or skill the phases line names, says which ids the flow
+# takes and the check each step's done state must pass. A cell is empty, or holds what its step output for the id.
+
+ID = r"[A-Z]{1,4}[0-9][0-9.]*[a-z]?"
+_ID = re.compile(ID)
+_DECL = re.compile(r"\*\*(" + ID + r")(?= ·|\*\*)")
+_MARKS = {"●", "◐", "○", "✔", "✓", "✅", "x", "X", "yes", "done"}
+CLOSURE = {"DEV": "RELEASE", "WORK": "DELIVER"}
+_SUBPROCESS_TIMEOUT = 120
+
+# The universal flows: the two closures, RELEASE and DELIVER, and the two tables every board may hold, whose flows ship
+# with the template's skills. Their signatures are known here; a project's own flow file, named on the table's phases
+# line and holding a signature for the same heading, takes their place.
+BUILTIN = {
+    "OPEN": {"takes": ["R", "Q"], "ids": "board",
+             "steps": [("RAISED", ["evidence"]), ("PUT", ["evidence"]), ("RULED", ["evidence"]),
+                       ("CLEARED", ["evidence"])]},
+    "THE VERSIONS": {"takes": ["V"], "ids": "design", "steps": [("MADE", ["carried"]), ("RELEASED", ["evidence"])]},
+    "THE DELIVERABLES": {"takes": ["DL"], "ids": "design",
+                         "steps": [("MADE", ["carried"]), ("DELIVERED", ["evidence"])]},
+    "THE PROJECTS": {"takes": ["C"], "ids": "board",
+                     "steps": [("OUTSTANDING", ["child-short"]), ("CLEAR", ["child-clear"])]},
+}
+
+
+def _cells(line: str) -> list[str]:
+    """A table row's cells as Markdown splits it: a `|` inside a backtick code span, or escaped, splits nothing."""
+    out, cur, code, i, s = [], "", False, 0, line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    while i < len(s):
+        c = s[i]
+        if c == "\\" and i + 1 < len(s):
+            cur += s[i:i + 2]
+            i += 2
+            continue
+        if c == "`":
+            code = not code
+        if c == "|" and not code:
+            out.append(cur.strip())
+            cur = ""
+        else:
+            cur += c
+        i += 1
+    if cur.strip():
+        out.append(cur.strip())
+    return out
+
+
+def _join(cells: list[str]) -> str:
+    return "| " + " | ".join(cells) + " |"
+
+
+def _ident(path: str) -> str:
+    return "WORK" if os.path.basename(path).endswith("_work_states.md") else "DEV"
+
+
+def _project(path: str) -> str:
+    d = os.path.dirname(os.path.abspath(path))
+    return d[: -len("/.claude/rules")] if d.endswith("/.claude/rules") else d
+
+
+def design_ids(proj: str) -> tuple[dict[str, str], list[str]]:
+    """Every id the project's design declares — written in bold at the head of its statement, in `DESIGN.md` or a
+    page of `design/` — with the file that declares it; and the ids declared more than once."""
+    files = [os.path.join(proj, "DESIGN.md")]
+    for dp, _, fns in os.walk(os.path.join(proj, "design")):
+        files += [os.path.join(dp, f) for f in sorted(fns) if f.endswith(".md") and f != "CLAUDE.md"]
+    found: dict[str, str] = {}
+    twice: list[str] = []
+    for f in files:
+        try:
+            text = open(f).read().splitlines()
+        except OSError:
+            continue
+        fenced = False
+        for l in text:
+            if _FENCE.match(l) or l.strip().startswith("~~~"):
+                fenced = not fenced
+                continue
+            if fenced:
+                continue
+            for m in _DECL.finditer(l):
+                if m.group(1) in found:
+                    twice.append(m.group(1))
+                else:
+                    found[m.group(1)] = f
+    return found, sorted(set(twice))
+
+
+def signatures_in(path: str) -> dict[str, dict]:
+    """The ```signature blocks of a dev flow or skill: flow name → what it takes, whose ids, and each step's checks."""
+    try:
+        lines = open(path).read().splitlines()
+    except OSError:
+        return {}
+    out, block = {}, None
+    for l in lines:
+        t = l.strip()
+        if block is None:
+            if t.startswith("```signature"):
+                block = []
+            continue
+        if t.startswith("```"):
+            sig = {"takes": [], "ids": "design", "steps": [], "file": path}
+            name = None
+            for b in block:
+                if ":" not in b:
+                    continue
+                k, v = b.split(":", 1)
+                k, v = k.strip(), v.strip()
+                if k == "flow":
+                    name = v
+                elif k == "takes":
+                    head = v.split("—")[0].split("·")[0]
+                    sig["takes"] = [w for w in head.split() if w.isalpha() and w.isupper()]
+                    if "ids: board" in v:
+                        sig["ids"] = "board"
+                elif k == "ids":
+                    sig["ids"] = v.split()[0]
+                else:
+                    sig["steps"].append((k, [c.strip() for c in v.split(" + ") if c.strip()]))
+            if name:
+                out[name] = sig
+            block = None
+        else:
+            block.append(t)
+    return out
+
+
+def parse_board(path: str) -> dict:
+    """A board as the id check reads it: each table's heading, header, flow file and rows (line index and cells)."""
+    lines = open(path).read().splitlines()
+    tables = []
+    for t in _tables(lines):
+        i = t["line"] - 1
+        hdr = next((j for j in range(i + 1, len(lines)) if _ROW.match(lines[j])), None)
+        if hdr is None or hdr + 1 >= len(lines) or not _SEPARATOR.match(lines[hdr + 1]):
+            continue
+        rows, j = [], hdr + 2
+        while j < len(lines) and _ROW.match(lines[j]):
+            rows.append((j, _cells(lines[j])))
+            j += 1
+        tables.append({**t, "header": _cells(lines[hdr]), "hdr": hdr, "rows": rows})
+    return {"path": path, "lines": lines, "tables": tables, "ident": _ident(path)}
+
+
+def _sig_for(board: dict, t: dict) -> dict | None:
+    if t["flow"]:
+        f = t["flow"]
+        f = os.path.expanduser(f) if f.startswith("~") else os.path.join(os.path.dirname(board["path"]), f)
+        sig = signatures_in(f).get(t["name"])
+        if sig:
+            return sig
+    b = BUILTIN.get(t["name"])
+    return {**b, "file": board["path"]} if b else None
+
+
+def _is_id_table(t: dict) -> bool:
+    return bool(t["header"]) and t["header"][0].strip("*` ").lower() == "id"
+
+
+def _steps(board: dict, t: dict) -> list[str]:
+    h = [c.strip("*` ") for c in t["header"]]
+    return h[1:-1] if h and h[-1].upper() == "NEXT" else h[1:]
+
+
+def _row_id(cell: str) -> str | None:
+    m = _ID.match(cell.strip("*` "))
+    return m.group(0) if m else None
+
+
+def _git(cwd: str, *args: str) -> tuple[int, str]:
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True, timeout=_SUBPROCESS_TIMEOUT)
+        return r.returncode, r.stdout
+    except (OSError, subprocess.SubprocessError):
+        return 1, ""
+
+
+def _evidence(board_dir: str, cell: str) -> list[str]:
+    """What is wrong with a cell's evidence: each item is a path that exists, `path#text` a file holding the text, or
+    `git:<commit>` a commit the branch holds. An empty list means every item was found."""
+    bad = []
+    for item in [x.strip().strip("`") for x in cell.split(" · ") if x.strip()]:
+        if item in _MARKS:
+            bad.append(f"`{item}` is a mark, not what the step output")
+        elif item.startswith("git:"):
+            sha = item[4:].strip()
+            if _git(board_dir, "merge-base", "--is-ancestor", sha, "HEAD")[0] != 0:
+                bad.append(f"the commit `{sha}` is not on this branch")
+        else:
+            path, _, text = item.partition("#")
+            full = os.path.expanduser(path) if path.startswith("~") else os.path.join(board_dir, path)
+            if not os.path.exists(full):
+                bad.append(f"`{path}` does not exist")
+            elif text:
+                try:
+                    if text not in open(full, errors="replace").read():
+                        bad.append(f"`{path}` does not hold {text!r}")
+                except OSError:
+                    bad.append(f"`{path}` cannot be read")
+    return bad
+
+
+def _child_short(board_dir: str, id_cell: str) -> tuple[bool | None, str]:
+    """Whether a child project's boards hold a row short of its last step; None when no board of it is found."""
+    m = re.search(r"`([^`]+)`", id_cell)
+    if not m:
+        return None, ""
+    p = m.group(1)
+    full = os.path.expanduser(p) if p.startswith("~") else os.path.normpath(os.path.join(board_dir, p))
+    boards = [full] if os.path.isfile(full) else sorted(
+        os.path.join(full, ".claude", "rules", f) for f in (os.listdir(os.path.join(full, ".claude", "rules"))
+                                                           if os.path.isdir(os.path.join(full, ".claude", "rules")) else [])
+        if f.endswith("states.md"))
+    if not boards:
+        return None, p
+    short = False
+    for b in boards:
+        try:
+            pb = parse_board(b)
+        except OSError:
+            continue
+        for t in pb["tables"]:
+            n = len(_steps(pb, t)) if _is_id_table(t) else len(t["header"]) - 1
+            for _, cells in t["rows"]:
+                steps = cells[1:1 + n] + [""] * (n - len(cells[1:1 + n]))
+                if any(not c.strip() for c in steps):
+                    short = True
+    return short, p
+
+
+def _computed(check: str, ctx: dict, board: dict, t: dict, cells: list[str]) -> tuple[bool, str] | None:
+    """A check that needs nothing from the cell: whether the step is done for this id, and what the cell then holds.
+    None for a check the cell's own evidence answers."""
+    board_dir = os.path.dirname(board["path"])
+    rid = _row_id(cells[0]) or ""
+    n = re.sub(r"^[A-Z]+", "", rid)
+    sig_dir = os.path.dirname(ctx["sig"][t["name"]]["file"])
+    word, _, rest = check.partition(" ")
+    rest = rest.replace("{id}", rid).replace("{n}", n)
+    if word == "evidence":
+        return None
+    if word == "declared":
+        f = ctx["design"].get(rid)
+        return (f is not None, os.path.relpath(f, board_dir) if f else "")
+    if word in ("contains", "git"):
+        m = re.match(r'(?:(\S+)\s+)?(\S+)\s+"(.*)"\s*$', rest)
+        if not m:
+            return False, ""
+        ref, path, text = m.group(1), m.group(2), m.group(3)
+        if word == "contains":
+            full = os.path.expanduser(path) if path.startswith("~") else os.path.join(sig_dir, path)
+            try:
+                ok = text in open(full, errors="replace").read()
+            except OSError:
+                ok = False
+            shown = path if path.startswith("~") else os.path.relpath(os.path.normpath(full), board_dir)
+            return ok, shown
+        code, out = _git(sig_dir, "show", f"{ref}:{path}")
+        return (code == 0 and text in out), f"{ref}:{path}"
+    if word == "version":
+        parts = rest.split()
+        if len(parts) != 3:
+            return False, ""
+        path, key, want = parts
+        full = os.path.expanduser(path) if path.startswith("~") else os.path.join(sig_dir, path)
+        num = lambda v: tuple(int(x) for x in re.findall(r"\d+", str(v)))
+        try:
+            ok = num(json.load(open(full))[key]) >= num(want)
+        except (OSError, ValueError, KeyError, TypeError):
+            ok = False
+        return ok, path if path.startswith("~") else os.path.relpath(os.path.normpath(full), board_dir)
+    if word == "carried":
+        mine = {t["name"], CLOSURE[board["ident"]]} if t["name"] == TOP[board["ident"]][0] else {t["name"]}
+        carriers = []
+        for b in ctx["boards"]:
+            for bt in b["tables"]:
+                if not _is_id_table(bt) or [c.strip("*` ").upper() for c in bt["header"]][-1] != "NEXT":
+                    continue
+                k = len(bt["header"])
+                for _, rc in bt["rows"]:
+                    rc = rc + [""] * (k - len(rc))
+                    flow, _, to = rc[-1].partition(" · ")
+                    if flow.strip() in mine and to.strip() == rid:
+                        carriers.append((_row_id(rc[0]) or "?", all(c.strip() for c in rc[1:-1])))
+        ok = bool(carriers) and all(done for _, done in carriers)
+        shown = "carried: " + " ".join(i for i, _ in carriers)
+        return ok, shown if len(shown) <= 200 else f"carried: {len(carriers)} rows"
+    if word in ("child-short", "child-clear"):
+        short, p = _child_short(board_dir, cells[0])
+        if short is None:
+            return False, ""
+        return (short if word == "child-short" else not short), p
+    if word == "cmd":
+        import subprocess
+        try:
+            ok = subprocess.run(rest, shell=True, cwd=sig_dir, capture_output=True,
+                                timeout=_SUBPROCESS_TIMEOUT).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+        return ok, "its flow's command"
+    return False, ""
+
+
+def _context(path: str) -> dict:
+    proj = _project(path)
+    rules = os.path.dirname(os.path.abspath(path))
+    boards = []
+    for f in sorted(os.listdir(rules)):
+        if f.endswith("states.md"):
+            try:
+                boards.append(parse_board(os.path.join(rules, f)))
+            except OSError:
+                pass
+    design, twice = design_ids(proj)
+    return {"proj": proj, "boards": boards, "design": design, "twice": twice, "sig": {}}
+
+
+def check_ids(path: str, write: bool = False) -> list[dict]:
+    """Rule 28, a board is never stale: every table an id table with its flow's signature; every design id a row and
+    every design-kind row id declared; every NEXT a table of the board or its closure; every cell agreeing with its
+    step's check against what exists. With `write`, the cells a check computes are written first."""
+    ctx = _context(os.path.abspath(path))
+    board = next(b for b in ctx["boards"] if os.path.samefile(b["path"], path))
+    board_dir = os.path.dirname(board["path"])
+    out: list[dict] = []
+    top_name = TOP[board["ident"]][0]
+    closure = CLOSURE[board["ident"]]
+    names = {t["name"] for t in board["tables"]}
+    by_table = {t["name"]: t for t in board["tables"]}
+    for b in ctx["boards"]:
+        for t in b["tables"]:
+            if b is board or t["name"] not in ctx["sig"]:
+                s = _sig_for(b, t)
+                if s:
+                    ctx["sig"].setdefault(t["name"], s)
+    old = [t["name"] for t in board["tables"] if not _is_id_table(t)]
+    if old:
+        out.append({"kind": "not_an_id_table",
+                    "detail": f"{len(old)} table(s) do not move ids ({', '.join(old[:6])}{'…' if len(old) > 6 else ''}) "
+                              f"— a table's first column is `id`, its last `NEXT`, and the columns between are its "
+                              f"flow's steps, each cell empty or holding what the step output for that id (rule 28)"})
+    changed = False
+    on_board: set[str] = set()
+    edges: set[tuple[str, str]] = set()
+    for t in board["tables"]:
+        if not _is_id_table(t):
+            continue
+        hdr = [c.strip("*` ") for c in t["header"]]
+        is_top = t["name"] == top_name
+        has_next = hdr[-1].upper() == "NEXT"
+        if is_top and has_next:
+            out.append({"kind": "top_has_next",
+                        "detail": f"`{t['name']}` is the board's closure and has a NEXT column — nothing follows "
+                                  f"{closure}: when an id closes, the next work starts back at the top"})
+        if not is_top and not has_next:
+            out.append({"kind": "no_next_column",
+                        "detail": f"`{t['name']}` (line {t['line']}) has no NEXT column — a row's last cell names "
+                                  f"the flow its id goes to next, up to {closure}"})
+        sig = ctx["sig"].get(t["name"])
+        steps = _steps(board, t)
+        if not sig:
+            out.append({"kind": "no_signature",
+                        "detail": f"`{t['name']}` (line {t['line']}) names no flow that states its signature — the dev "
+                                  f"flow or skill its phases line names holds a ```signature block: `flow: "
+                                  f"{t['name']}`, `takes: <id prefixes> · ids: design` (or `ids: board`), then one "
+                                  f"line per step with its check"})
+            continue
+        want = [s for s, _ in sig["steps"]]
+        if [s.upper() for s in steps] != [s.upper() for s in want]:
+            out.append({"kind": "steps_differ",
+                        "detail": f"`{t['name']}` has the steps {' → '.join(steps) or '(none)'}; its flow's signature "
+                                  f"({os.path.relpath(sig['file'], board_dir)}) has {' → '.join(want)}"})
+            continue
+        seen: set[str] = set()
+        for li, cells in t["rows"]:
+            cells = cells + [""] * (len(hdr) - len(cells))
+            rid = _row_id(cells[0])
+            bare = cells[0].strip("*` ")
+            if not rid or (sig["ids"] == "design" and bare != rid):
+                out.append({"kind": "row_without_id",
+                            "detail": f"line {li + 1} of `{t['name']}` opens with {cells[0][:50]!r} — a row is one "
+                                      f"id" + (", alone in its first cell: what it is, is stated where the design "
+                                               "declares it" if sig["ids"] == "design" else
+                                               ", then ` — ` and its one line")})
+                continue
+            if re.sub(r"[0-9].*$", "", rid) not in sig["takes"]:
+                out.append({"kind": "id_not_taken",
+                            "detail": f"`{rid}` (line {li + 1}) is on `{t['name']}`, whose flow takes "
+                                      f"{' '.join(sig['takes'])} ids"})
+            if rid in seen:
+                out.append({"kind": "id_twice", "detail": f"`{rid}` has two rows in `{t['name']}` — one id, one row"})
+            seen.add(rid)
+            on_board.add(rid)
+            if sig["ids"] == "design" and rid not in ctx["design"]:
+                out.append({"kind": "id_not_in_design",
+                            "detail": f"`{rid}` (line {li + 1}, `{t['name']}`) is declared nowhere in the design — an "
+                                      f"id comes from the design: `**{rid} · …` at the head of its statement, or a row "
+                                      f"of `design/ids.md`"})
+            for k, (step, checks) in enumerate(sig["steps"], start=1):
+                cell = cells[k].strip()
+                computed = [_computed(c, ctx, board, t, cells) for c in checks]
+                needs_evidence = any(c is None for c in computed)
+                real = [c for c in computed if c is not None]
+                if not needs_evidence:
+                    ok = all(c[0] for c in real)
+                    value = " · ".join(f"`{c[1]}`" if c[1] and " " not in c[1] else c[1] for c in real) if ok else ""
+                    if cell != value:
+                        if write:
+                            cells[k] = value
+                            board["lines"][li] = _join(cells)
+                            changed = True
+                        elif ok:
+                            out.append({"kind": "stale_cell",
+                                        "detail": f"`{rid}` · {step} (line {li + 1}) is done — its check "
+                                                  f"({' + '.join(checks)}) passes — and its cell does not say so; "
+                                                  f"it holds {value}"})
+                        else:
+                            out.append({"kind": "false_done",
+                                        "detail": f"`{rid}` · {step} (line {li + 1}) says {cell[:60]!r} and its check "
+                                                  f"({' + '.join(checks)}) does not pass"})
+                elif cell:
+                    bad = _evidence(board_dir, cell) + [f"its check `{checks[i]}` does not pass"
+                                                        for i, c in enumerate(computed) if c is not None and not c[0]]
+                    if bad:
+                        out.append({"kind": "false_done",
+                                    "detail": f"`{rid}` · {step} (line {li + 1}): {'; '.join(bad)} — a done step's "
+                                              f"cell holds what shows it: a path that exists, `path#text`, or "
+                                              f"`git:<commit>`"})
+            if has_next:
+                nxt = cells[len(hdr) - 1].strip()
+                flow, to = nxt.partition(" · ")[0].strip(), nxt.partition(" · ")[2].strip()
+                target = top_name if flow == closure else flow
+                if not nxt:
+                    out.append({"kind": "no_next",
+                                "detail": f"`{rid}` (line {li + 1}, `{t['name']}`) names no next flow — its last cell "
+                                          f"is the table it goes to next, or `{closure}`"})
+                elif target not in names or flow == top_name:
+                    out.append({"kind": "next_names_no_flow",
+                                "detail": f"`{rid}` (line {li + 1}) goes next to {flow!r}, which is no table of this "
+                                          f"board" + (f" — the closure is written `{closure}`" if flow == top_name
+                                                      else f" and not its closure, `{closure}`")})
+                else:
+                    edges.add((t["name"], target))
+                    if to and _is_id_table(by_table[target]) and to not in {
+                            _row_id(c[0]) for _, c in by_table[target]["rows"]}:
+                        out.append({"kind": "next_names_no_row",
+                                    "detail": f"`{rid}` (line {li + 1}) goes next to `{to}` in `{target}`, which has "
+                                              f"no such row"})
+    if changed:
+        with open(board["path"], "w") as fh:
+            fh.write("\n".join(board["lines"]) + "\n")
+    # every arrow the rows' NEXT cells make is drawn
+    mer = _mermaid_blocks(board["lines"])
+    if mer and edges:
+        a, b = mer[0]
+        labels, drawn = {}, set()
+        for l in board["lines"][a + 1:b]:
+            for m in _NODE.finditer(l):
+                nid, label = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+                labels[nid] = " ".join(label.split())
+            bare = _NODE.sub(lambda m: m.group(1) or m.group(3), l)
+            drawn |= {(m.group(1), m.group(2)) for m in _EDGE.finditer(bare)}
+        drawn = {(labels.get(x, x), labels.get(y, y)) for x, y in drawn}
+        for x, y in sorted(edges - drawn):
+            out.append({"kind": "arrow_not_drawn",
+                        "detail": f"rows of `{x}` go next to `{y}`, and the diagram has no arrow `{x}` → `{y}`"})
+    # every design id is a row of some table of the project's boards
+    if not old:
+        everywhere = set(on_board)
+        for b in ctx["boards"]:
+            if b is not board:
+                for t in b["tables"]:
+                    everywhere |= {_row_id(c[0]) for _, c in t["rows"] if c}
+        missing = sorted(i for i in ctx["design"] if i not in everywhere)
+        if missing:
+            out.append({"kind": "design_id_on_no_table",
+                        "detail": f"{len(missing)} id(s) the design declares are a row of no table: "
+                                  f"{' '.join(missing[:30])}{'…' if len(missing) > 30 else ''} — every thing the design "
+                                  f"names moves through the flow that builds it"})
+        if ctx["twice"]:
+            out.append({"kind": "id_declared_twice",
+                        "detail": f"the design declares {' '.join(ctx['twice'][:20])} more than once — an id is "
+                                  f"declared once, and referred to everywhere else without the bold"})
     return out
 
 
@@ -319,6 +812,7 @@ def check(path: str) -> list[dict]:
             j += 1
 
     out += _check_chain(path, lines, mermaid)
+    out += check_ids(path)
 
     worst = 0
     worst_line = 0
@@ -365,7 +859,6 @@ FIX = {
     "table_not_in_chain": "add the table to the diagram as a node labelled with its heading, with its arrow to the table "
                           "its finished rows feed",
     "node_names_no_table": "label the node with its table's heading word for word, or remove the node",
-    "feeds_two_tables": "keep one arrow out of the table, to the table whose rows its finished rows are a step of",
     "no_top": "make the top the table `THE VERSIONS` (DEV) or `THE DELIVERABLES` (WORK), with no arrow out of it",
     "many_tops": "give every table but the top its arrow to the table its finished rows feed",
     "wrong_top": "make the top `THE VERSIONS`, its rows the project's versions, its last step `RELEASED` (DEV board), or "
@@ -374,6 +867,29 @@ FIX = {
     "second_top": "end the table at the last step of its own flow, and let the version or deliverable that carries its "
                   "finished rows be a row of the top",
     "one_flow_two_tables": "fold the tables that name one dev flow into one table, their rows together",
+    "not_an_id_table": "rewrite each table as `| id | <the flow's steps> | NEXT |`: the row's id alone in its first cell (what "
+                       "it is goes where the design declares it — `design/ids.md` for a thing no section heads), each "
+                       "step's cell empty or holding what shows it, the last cell the next table or the closure",
+    "top_has_next": "remove the NEXT column from the closure's table",
+    "no_next_column": "add a last column `NEXT`, each row naming the table its id goes to next, or the closure",
+    "no_signature": "write the flow's ```signature block into the dev flow or skill the table's phases line names, in "
+                    "backticks, as a path from the board",
+    "steps_differ": "make the table's step columns the signature's steps, in its order — or change the signature, in the "
+                    "flow that states it",
+    "row_without_id": "open the row with its id; declare a design thing's id in the design, and keep a board-born "
+                      "thing's one line after ` — `",
+    "id_not_taken": "move the row to the table of the flow that takes its kind of id, or add the prefix to `takes`",
+    "id_twice": "keep one row for the id",
+    "id_not_in_design": "declare the id in the design — the section that states the thing, or a row of `design/ids.md` — "
+                        "or remove the row if the design names no such thing",
+    "stale_cell": "run this gate with `--write`: it writes every cell a check computes",
+    "false_done": "empty the cell, or do the step and name what shows it; a computed cell is written by `--write`",
+    "no_next": "name the row's next flow in its last cell",
+    "next_names_no_flow": "name a table of this board by its heading, or the board's closure",
+    "next_names_no_row": "name a row that exists in the next table, or leave the id off until its carrier is known",
+    "arrow_not_drawn": "draw the arrow in the board's diagram",
+    "design_id_on_no_table": "give each id its row in the table of the flow that builds it, its steps empty until done",
+    "id_declared_twice": "keep the bold declaration where the thing is stated, and write the id plain everywhere else",
     "no_stack": "draw the stack in `.claude/rules/21-architecture-diagrams.md` through the archi-diagram skill, from "
                 "the DESIGN.md",
 }
@@ -416,6 +932,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("paths", nargs="*")
     ap.add_argument("--json", action="store_true", help="emit backlog findings")
+    ap.add_argument("--write", action="store_true",
+                    help="first write every cell a check computes from what exists, then check")
     # a project's copy, `<project>/.claude/skills/<this skill>/` → three up is `<project>/`; the host AIOS keeps its
     # real copy at `<aios>/skills/state-file/` (no `.claude`) → two up. See the docstring's
     # location clause: this default is why the shipped copy works at all.
@@ -447,6 +965,12 @@ def main() -> int:
     # one WORK board (`*_work_states.md`) and one DEV board (any other) — and only where that
     # dir has a DESIGN.md. These are properties of a DIRECTORY, not of a file, so they are
     # checked over the whole target set.
+    if a.write:
+        for p in targets:
+            try:
+                check_ids(p, write=True)
+            except (OSError, StopIteration):
+                pass
     by_dir: dict[str, list[str]] = {}
     for p in targets:
         d = os.path.dirname(p)

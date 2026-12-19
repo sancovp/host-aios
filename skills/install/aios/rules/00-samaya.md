@@ -121,7 +121,7 @@ NOT:[
 - call it done because its gates pass while an old document is still needed to answer a question about the project
 - write findings, a map or a report of what the documents say in place of the design
 - run it on a greenfield project
-- make `_state.md` "the vector between the two docs" — what IS lives in the board's `●` marks
+- make `_state.md` "the vector between the two docs" — what IS lives in the board's cells
 - leave two canonical docs
 ]
 
