@@ -66,6 +66,8 @@ _FENCE = re.compile(r"^\s*```")
 _NODE = re.compile(r'([A-Za-z_][\w-]*)\s*\[\s*"([^"]*)"\s*\]|([A-Za-z_][\w-]*)\s*\[([^\]"]*)\]')
 _EDGE = re.compile(r"([A-Za-z_][\w-]*)\s*(?:-->|==>|-\.->)\s*(?:\|[^|]*\|\s*)?([A-Za-z_][\w-]*)")
 _FLOW = re.compile(r"`([^`]+)`")
+# A table's phases line: the line between its heading and its header row that holds the word, wherever the word sits.
+_PHASES = re.compile(r"(?i)\bphases\b")
 
 _ROW = re.compile(r"^\s*\|")
 _SEPARATOR = re.compile(r"^\s*\|(\s*:?-+:?\s*\|)+\s*$")
@@ -138,15 +140,15 @@ def _tables(lines: list[str]) -> list[dict]:
         if not (_SECTION.match(l) and _heading_owns_table(lines, i)):
             continue
         name = " ".join(l.lstrip("#").split())
-        flow, columns = None, []
+        flow, flows, columns = None, [], []
         for j in range(i + 1, len(lines)):
             if _ROW.match(lines[j]):
                 columns = [c.strip().strip("*` ") for c in lines[j].strip().strip("|").split("|")]
                 break
-            if flow is None and lines[j].lstrip("*").lower().startswith("phases"):
-                m = _FLOW.search(lines[j])
-                flow = m.group(1).split()[0] if m else None
-        out.append({"name": name, "line": i + 1, "columns": columns, "flow": flow})
+            if flow is None and _PHASES.search(lines[j]):
+                flows = [t.split()[0] for t in _FLOW.findall(lines[j][_PHASES.search(lines[j]).start():]) if t.split()]
+                flow = flows[0] if flows else None
+        out.append({"name": name, "line": i + 1, "columns": columns, "flow": flow, "flows": flows if flow else []})
     return out
 
 
@@ -175,7 +177,7 @@ def _check_chain(path: str, lines: list[str], mermaid: list[tuple[int, int]]) ->
             continue
         for m in _NODE.finditer(l):
             nid, label = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
-            labels[nid] = " ".join(label.split())
+            labels[nid] = " ".join(label.replace("#quot;", '"').split())   # a quote in a heading is `#quot;` in its node
         bare = _NODE.sub(lambda m: m.group(1) or m.group(3), l)
         edges += [(m.group(1), m.group(2)) for m in _EDGE.finditer(bare)]
     by_name = {t["name"]: t for t in tables}
@@ -265,13 +267,13 @@ _SUBPROCESS_TIMEOUT = 120
 # with the template's skills. Their signatures are known here; a project's own flow file, named on the table's phases
 # line and holding a signature for the same heading, takes their place.
 BUILTIN = {
-    "OPEN": {"takes": ["R", "Q"], "ids": "board",
+    "OPEN": {"takes": ["*"], "ids": "board",
              "steps": [("RAISED", ["evidence"]), ("PUT", ["evidence"]), ("RULED", ["evidence"]),
                        ("CLEARED", ["evidence"])]},
     "THE VERSIONS": {"takes": ["V"], "ids": "design", "steps": [("MADE", ["carried"]), ("RELEASED", ["evidence"])]},
     "THE DELIVERABLES": {"takes": ["DL"], "ids": "design",
                          "steps": [("MADE", ["carried"]), ("DELIVERED", ["evidence"])]},
-    "THE PROJECTS": {"takes": ["C"], "ids": "board",
+    "THE PROJECTS": {"takes": ["*"], "ids": "board",
                      "steps": [("OUTSTANDING", ["child-short"]), ("CLEAR", ["child-clear"])]},
 }
 
@@ -399,10 +401,9 @@ def parse_board(path: str) -> dict:
 
 
 def _sig_for(board: dict, t: dict) -> dict | None:
-    if t["flow"]:
-        f = t["flow"]
+    for f in t.get("flows") or ([t["flow"]] if t["flow"] else []):
         f = os.path.expanduser(f) if f.startswith("~") else os.path.join(os.path.dirname(board["path"]), f)
-        sig = signatures_in(f).get(t["name"])
+        sig = signatures_in(f).get(t["name"]) if os.path.isfile(f) else None
         if sig:
             return sig
     b = BUILTIN.get(t["name"])
@@ -432,6 +433,9 @@ def _git(cwd: str, *args: str) -> tuple[int, str]:
         return 1, ""
 
 
+_ON_BRANCH: dict[tuple[str, str], bool] = {}
+
+
 def _evidence(board_dir: str, cell: str) -> list[str]:
     """What is wrong with a cell's evidence: each item is a path that exists, `path#text` a file holding the text, or
     `git:<commit>` a commit the branch holds. An empty list means every item was found."""
@@ -441,7 +445,9 @@ def _evidence(board_dir: str, cell: str) -> list[str]:
             bad.append(f"`{item}` is a mark, not what the step output")
         elif item.startswith("git:"):
             sha = item[4:].strip()
-            if _git(board_dir, "merge-base", "--is-ancestor", sha, "HEAD")[0] != 0:
+            if (board_dir, sha) not in _ON_BRANCH:      # one question to git for each commit a board names, however many cells name it
+                _ON_BRANCH[(board_dir, sha)] = _git(board_dir, "merge-base", "--is-ancestor", sha, "HEAD")[0] == 0
+            if not _ON_BRANCH[(board_dir, sha)]:
                 bad.append(f"the commit `{sha}` is not on this branch")
         else:
             path, _, text = item.partition("#")
@@ -640,7 +646,7 @@ def check_ids(path: str, write: bool = False) -> list[dict]:
                                                "declares it" if sig["ids"] == "design" else
                                                ", then ` — ` and its one line")})
                 continue
-            if re.sub(r"[0-9].*$", "", rid) not in sig["takes"]:
+            if "*" not in sig["takes"] and re.sub(r"[0-9].*$", "", rid) not in sig["takes"]:
                 out.append({"kind": "id_not_taken",
                             "detail": f"`{rid}` (line {li + 1}) is on `{t['name']}`, whose flow takes "
                                       f"{' '.join(sig['takes'])} ids"})
@@ -714,7 +720,7 @@ def check_ids(path: str, write: bool = False) -> list[dict]:
         for l in board["lines"][a + 1:b]:
             for m in _NODE.finditer(l):
                 nid, label = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
-                labels[nid] = " ".join(label.split())
+                labels[nid] = " ".join(label.replace("#quot;", '"').split())   # a quote in a heading is `#quot;` in its node
             bare = _NODE.sub(lambda m: m.group(1) or m.group(3), l)
             drawn |= {(m.group(1), m.group(2)) for m in _EDGE.finditer(bare)}
         drawn = {(labels.get(x, x), labels.get(y, y)) for x, y in drawn}
@@ -738,6 +744,25 @@ def check_ids(path: str, write: bool = False) -> list[dict]:
             out.append({"kind": "id_declared_twice",
                         "detail": f"the design declares {' '.join(ctx['twice'][:20])} more than once — an id is "
                                   f"declared once, and referred to everywhere else without the bold"})
+    return out
+
+
+def finished_rows(path: str) -> list[dict]:
+    """Every row of a board that has reached its table's last step — each step's cell holding what shows it — with the
+    flow it goes to next: what a program that acts on a finished row reads."""
+    board = parse_board(os.path.abspath(path))
+    out = []
+    for t in board["tables"]:
+        if not _is_id_table(t):
+            continue
+        steps = _steps(board, t)
+        has_next = [c.strip("*` ").upper() for c in t["header"]][-1] == "NEXT"
+        for li, cells in t["rows"]:
+            cells = cells + [""] * (len(t["header"]) - len(cells))
+            rid = _row_id(cells[0])
+            if rid and steps and all(c.strip() for c in cells[1:1 + len(steps)]):
+                out.append({"board": os.path.abspath(path), "table": t["name"], "id": rid, "line": li + 1,
+                            "last_step": steps[-1], "next": cells[-1].strip() if has_next else None})
     return out
 
 
@@ -869,7 +894,9 @@ FIX = {
     "one_flow_two_tables": "fold the tables that name one dev flow into one table, their rows together",
     "not_an_id_table": "rewrite each table as `| id | <the flow's steps> | NEXT |`: the row's id alone in its first cell (what "
                        "it is goes where the design declares it — `design/ids.md` for a thing no section heads), each "
-                       "step's cell empty or holding what shows it, the last cell the next table or the closure",
+                       "step's cell empty or holding what shows it, the last cell the next table or the closure — "
+                       "`move_board.py`, beside this gate, does it for a whole board and changes no claim: run it on "
+                       "the board, then read what it leaves for a reader",
     "top_has_next": "remove the NEXT column from the closure's table",
     "no_next_column": "add a last column `NEXT`, each row naming the table its id goes to next, or the closure",
     "no_signature": "write the flow's ```signature block into the dev flow or skill the table's phases line names, in "
@@ -932,6 +959,9 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("paths", nargs="*")
     ap.add_argument("--json", action="store_true", help="emit backlog findings")
+    ap.add_argument("--finished", action="store_true",
+                    help="print, as JSON, every row that has reached its table's last step, with whether its board "
+                         "passes; the exit code is the gate's")
     ap.add_argument("--write", action="store_true",
                     help="first write every cell a check computes from what exists, then check")
     # a project's copy, `<project>/.claude/skills/<this skill>/` → three up is `<project>/`; the host AIOS keeps its
@@ -1011,6 +1041,16 @@ def main() -> int:
     rows = [(p, probs) for p in sorted(targets)
             if (probs := check(p) + extra.get(p, []))]
 
+    if a.finished:
+        refused = {p for p, _ in rows}
+        done = []
+        for p in sorted(targets):
+            try:
+                done += [{**r, "board_passes": p not in refused} for r in finished_rows(p)]
+            except OSError:
+                pass
+        print(json.dumps(done, indent=2))
+        return 1 if rows else 0
     if a.json:
         print(json.dumps(findings_for_backlog(rows, base), indent=2))
         return 1 if rows else 0

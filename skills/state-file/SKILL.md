@@ -24,7 +24,9 @@ a board that DOES NOT AGREE WITH WHAT EXISTS: a table that moves no ids, a table
 than its signature's, a row with no id or an id its flow does not take, an id the design does not declare, an id the
 design declares that is a row of no table, a `NEXT` naming no table or no row, a cell that says done whose check fails
 (a path that is not there, a commit the branch does not hold, a mark), an empty cell whose computed check passes.
-`--json` emits the findings as a machine-readable backlog.
+`--json` emits the findings as a machine-readable backlog. `--finished` prints, as JSON, every row that has reached
+its table's last step — its board, table, id, last step and `NEXT`, and whether its board passes — which is what a
+program that acts when a task is done reads; its exit code is the gate's.
 
 ⛔ **RUN IT BARE AND READ WHAT IT SAYS.** Piping returns the pipe's exit code, not the gate's.
 The output names the file, the line, the measure, the limit, the law and the fix; the exit code
@@ -82,8 +84,9 @@ this row is done) · `child-short` / `child-clear` (a child project's boards) ·
 id, `{n}` the id without its prefix, a path is read from the signature's own folder. A flow is reified as it works: its table and
 signature begin with the first step an id has passed — a design thing has passed `declared` the moment the design
 declares it — and a step is added to both only once an id has passed it; never write steps nothing has gone through.
-The signatures of `## OPEN` (RAISED → PUT → RULED → CLEARED, ids `Q` or `R`, born on the board) and `## THE PROJECTS`
-(OUTSTANDING → CLEAR, ids `C`, the row's line naming the child's folder in backticks) are known to the gate, and so are the closures': `## THE VERSIONS` (MADE, `carried` → RELEASED, `evidence`, ids `V`)
+The signatures of `## OPEN` (RAISED → PUT → RULED → CLEARED, ids born on the board: `Q` and a number, or the id the
+row already opens with) and `## THE PROJECTS` (OUTSTANDING → CLEAR, ids born on the board, `C` and a number, the
+row's line naming the child's folder in backticks) are known to the gate, and so are the closures': `## THE VERSIONS` (MADE, `carried` → RELEASED, `evidence`, ids `V`)
 and `## THE DELIVERABLES` (MADE, `carried` → DELIVERED, `evidence`, ids `DL`); a project whose release has other steps
 states its own signature in its release flow and names that file on the table's phases line.
 
@@ -114,8 +117,8 @@ Phases: MADE → RELEASED
 | V0.1.0 |  |  |
 ````
 
-- the phases line opens with the flow's file in backticks, a path from the board (here a dev flow beside it); a
-  universal table needs none
+- the phases line is the line between the heading and the table that holds the word `Phases`; after that word it
+  names the flow's file in backticks, a path from the board (here a dev flow beside it); a universal table needs none
 - a row is one id: alone in its first cell when the design declares it; `ID — its one line` when it is born on the board
 - a step's cell is EMPTY until the step is done, then holds what the step output for that id: a path from the board
   that exists, `path#text` (a file that holds the text — a test's name, a heading), or `git:<commit>`; several joined
@@ -135,6 +138,43 @@ Phases: MADE → RELEASED
 
 **4. Run the gate with `--write`, then bare**, after every change to the board, to the design's ids, or to a file a
 cell names, and act on what it says.
+
+## MOVING A BOARD OF MARKS TO IDS — `move_board.py`, beside this file
+
+A board whose rows are lines of prose with a mark for each state reached is moved by program, never by hand:
+
+```
+python3 "${CLAUDE_SKILL_DIR}/move_board.py" <project>/.claude/rules/<name>_states.md --dry-run
+python3 "${CLAUDE_SKILL_DIR}/move_board.py" <project>/.claude/rules/<name>_states.md
+```
+
+Run it by the project's own development: in that project's worktree, as one change of its own. It changes no claim.
+What it does: gives every row its id (the id the row already opens with, a version's number, or the table's prefix
+and a count) · declares each design thing's id in the project's `design/ids.md` with the row's own line · writes each
+flow's signature into the file the table's phases line names, or into a new dev flow beside the board
+(`22-seq-<the table>.md`) that keeps what the board said of the flow · puts in each cell that was marked what shows
+it — a file the row itself names, else the commit that first recorded the step, else the board as it stood — and
+leaves every other cell empty · names each row's `NEXT` from the board's own diagram · adds the closure's table where
+the board has none · keeps the board as it stood, with a map from each old line to its id, in the project's
+`workspace/records/<date>-the-board-moved-to-ids/` (`--record-dir <folder>` names another place, for a project whose
+folder publishes) · then runs the gate with `--write` and prints what the gate still names.
+
+A step named `DESIGNED` is checked by `declared` only where the old board marked it for every row; where a row was
+left unmarked, the step keeps `evidence` and that row's cell stays empty, so declaring an id never makes a thing
+designed. A row's line longer than a cell holds is cut at its last whole part, and the mover names each row it cut.
+
+What it leaves to you, and prints — do each, opening the skill named, before you call the board moved:
+`--board-born "<TABLE>, <TABLE>"` for each table whose things are born on the board and not in the design (a run, a
+trial), so their rows keep their lines and nothing is declared — decide it from the dry run, before the move · each
+new dev flow's steps described in its file, and the flow placed on the architecture map (the `archi-diagram` skill) ·
+the line for `design/ids.md` in the `DESIGN.md`'s READ ORDER (the `design-md` and `design-toc` skills) · the kept
+board's folder is work (the `how-to-save-work` skill) · each row the mover cut, read against the kept map · each
+line of the board's own prose that still speaks of a mark, reworded: a cell holds what shows its step · the `NEXT` of
+a table the old board drew no arrow from, which the mover sets to the closure: a ruled question goes next to the
+flow that builds what it ruled, where the board has one · a step's check made stronger than `evidence` where a
+program can decide it · each `git:<commit>` cell replaced by the file or proof that shows the step, as its row is
+next worked · and everything the gate still names. A project with no `DESIGN.md` is refused: its design is written
+first. Whoever cites a row of the old board by its line number finds its id in the kept map.
 
 ## EVERY STATE IS A ROW — and is written nowhere else (rule 28)
 
