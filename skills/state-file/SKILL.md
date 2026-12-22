@@ -150,26 +150,40 @@ python3 "${CLAUDE_SKILL_DIR}/move_board.py" <project>/.claude/rules/<name>_state
 
 Run it by the project's own development: in that project's worktree, as one change of its own. It changes no claim.
 What it does: gives every row its id (the id the row already opens with, a version's number, or the table's prefix
-and a count) · declares each design thing's id in the project's `design/ids.md` with the row's own line · writes each
-flow's signature into the file the table's phases line names, or into a new dev flow beside the board
-(`22-seq-<the table>.md`) that keeps what the board said of the flow · puts in each cell that was marked what shows
+and a count) · declares each design thing's id in the project's `design/ids.md` with the row's own line, each path in
+it written from that folder · writes each flow's signature into the dev flow or skill the table's own lines name, or
+into a new dev flow beside the board (`22-seq-<the table>.md`) that keeps what the board said of the flow, and names
+that file on the phases line with every other word of the line kept · puts in each cell that was marked what shows
 it — a file the row itself names, else the commit that first recorded the step, else the board as it stood — and
 leaves every other cell empty · names each row's `NEXT` from the board's own diagram · adds the closure's table where
 the board has none · keeps the board as it stood, with a map from each old line to its id, in the project's
 `workspace/records/<date>-the-board-moved-to-ids/` (`--record-dir <folder>` names another place, for a project whose
-folder publishes) · then runs the gate with `--write` and prints what the gate still names.
+folder publishes) · gives what it made its line above it — `design/ids.md` in the `DESIGN.md`'s READ ORDER, its table
+of contents regenerated where it keeps one; each new folder and dev flow in the project's `CLAUDE.md`; each table the
+board gained in the repository's index of boards (`29b-state-index.md`) — and each new folder its scaffold · then runs
+the gate with `--write` and prints what the gate still names.
+
+The commit that first recorded a step is found by following the row back through every version of the board, through
+each rename of the board's file or folder, and through each rewording of the row: a row is the same row by its text,
+by the id it opens with, by how alike the two wordings are, and last by its place in the table, where a step after
+the first was carried over. A row tied to its older wording by its place alone, or split from another row, is named
+for you to read, and so is a row taken to begin where another wording stood.
 
 A step named `DESIGNED` is checked by `declared` only where the old board marked it for every row; where a row was
 left unmarked, the step keeps `evidence` and that row's cell stays empty, so declaring an id never makes a thing
-designed. A row's line longer than a cell holds is cut at its last whole part, and the mover names each row it cut.
+designed. A row's line longer than a cell holds has its prose cut and keeps its pointers, and the mover names each row
+it cut and any pointer that did not fit even so.
 
 What it leaves to you, and prints — do each, opening the skill named, before you call the board moved:
 `--board-born "<TABLE>, <TABLE>"` for each table whose things are born on the board and not in the design (a run, a
 trial), so their rows keep their lines and nothing is declared — decide it from the dry run, before the move · each
 new dev flow's steps described in its file, and the flow placed on the architecture map (the `archi-diagram` skill) ·
-the line for `design/ids.md` in the `DESIGN.md`'s READ ORDER (the `design-md` and `design-toc` skills) · the kept
-board's folder is work (the `how-to-save-work` skill) · each row the mover cut, read against the kept map · each
-line of the board's own prose that still speaks of a mark, reworded: a cell holds what shows its step · the `NEXT` of
+the move's entry in the project's `CHANGELOG.md` ·
+the READ ORDER itself, with the line for `design/ids.md`, where the `DESIGN.md` has none (the `design-md` and
+`design-toc` skills) · the kept board's folder is work (the `how-to-save-work` skill) · each row followed back by its
+place or through a split, and each taken to begin where another wording stood: both wordings read at the commit the
+mover names, and the cell corrected where they are not what it took them for · each line of the board's own prose
+that still speaks of a mark, reworded: a cell holds what shows its step · the `NEXT` of
 a table the old board drew no arrow from, which the mover sets to the closure: a ruled question goes next to the
 flow that builds what it ruled, where the board has one · a step's check made stronger than `evidence` where a
 program can decide it · each `git:<commit>` cell replaced by the file or proof that shows the step, as its row is

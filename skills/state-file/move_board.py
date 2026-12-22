@@ -8,14 +8,17 @@
 What it does, for a board whose tables still name each row by a line of prose and mark each state reached:
 
   - gives every row its id: the id the row already opens with, a version's number, or the table's prefix and a count;
-  - declares each design thing's id in the project's `design/ids.md`, with the row's own line as what it is;
-  - writes each flow's signature into the dev flow or skill the table's phases line names, or, where it names no
-    file, into a new dev flow beside the board that keeps what the board said of that flow;
+  - declares each design thing's id in the project's `design/ids.md`, with the row's own line as what it is, each path
+    in it written from the registry's folder, and gives the registry its line in the `DESIGN.md`'s READ ORDER;
+  - writes each flow's signature into the dev flow or skill the table's own lines name, or, where they name none, into a
+    new dev flow beside the board that keeps what the board said of that flow;
   - puts in each cell that was marked done what shows it: the files the row itself names, else the commit that first
-    recorded the step done, else the board as it stood — never a better story than the board told;
+    recorded the step done — the row followed back through every rewording of it and every move of the board's folder —
+    else the board as it stood — never a better story than the board told;
   - names each row's next flow from the board's own diagram, the closure where the diagram leads to the top;
   - keeps the board as it stood, and a map from each old line to its id, in the project's
-    `workspace/records/<date>-the-board-moved-to-ids/`;
+    `workspace/records/<date>-the-board-moved-to-ids/`, and gives each folder and dev flow it makes its line in the
+    index above it and each folder its scaffold;
   - then runs the gate with `--write` and prints what is left, which is what a reader must settle.
 
 It cannot tell which check a step should carry beyond `declared` and `evidence`, whether a table's things are born on
@@ -25,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import difflib
 import os
 import re
 import subprocess
@@ -41,11 +45,15 @@ SKIP_WORDS = {"THE", "A", "AN", "OF", "AND", "TO", "FOR", "IN", "ON"}
 PROOF = re.compile(r"reports?/|proofs?/|records?/|runs?/|test|GRADE|SUMMARY", re.I)
 LEAD_ID = re.compile(r"^\**(" + G.ID + r")\**(?=\s*(?:[·—:|-]|$))")
 VERSION = re.compile(r"^\**v?(\d+(?:\.\d+)+|\d+)\b")
+COMMON = {"a", "an", "and", "as", "at", "by", "for", "in", "is", "it", "its", "of", "on", "or", "the", "to", "with"}
+ALIKE, COVERED = 0.6, 0.8          # how alike two wordings are, and how much of one's opening the other holds, to be one row
+SHOWN = "holds what shows it"
+ORDER_LINES = re.compile(r"^[-*\s>`]*(ARCHIVE AND PROGRAM FOLDERS|COPIES, GENERATED OUTPUT|OUTPUTS OF USE|PROGRAM TEXT|NOT READ BY RULING)")
 
 
 def git(cwd: str, *args: str) -> str:
     try:
-        r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True, timeout=120)
+        r = subprocess.run(["git", "-C", cwd, "-c", "core.quotepath=off", *args], capture_output=True, text=True, timeout=300)
         return r.stdout if r.returncode == 0 else ""
     except (OSError, subprocess.SubprocessError):
         return ""
@@ -74,38 +82,189 @@ def sections(lines: list[str]) -> tuple[list[str], list[dict]]:
     return pre, out
 
 
-def first_marks(board: str) -> tuple[dict, str]:
-    """For each row and step, the commit that first recorded the step done, read from the board's own history."""
-    d, name = os.path.dirname(board), os.path.basename(board)
-    first, last = {}, ""
-    shas = git(d, "log", "--reverse", "--format=%h", "-n", "600", "--", name).split()
-    path = git(d, "rev-parse", "--show-prefix").strip() + name
+def versions(board: str) -> list[tuple[str, list[dict]]]:
+    """The board's tables at every commit that changed it, newest first, followed through each rename of its file or
+    folder. A file it was copied from is another board's history and is not followed."""
+    d = os.path.dirname(board)
+    path, tip, at = git(d, "rev-parse", "--show-prefix").strip() + os.path.basename(board), "HEAD", []
+    while path:
+        shas = [l.split() for l in git(d, "log", "--format=%H %h", tip, "--", f":(top){path}").splitlines()]
+        if not shas:
+            break
+        at += [(short, path) for _, short in shas]
+        first, new, path = shas[-1][0], path, ""
+        for l in git(d, "diff-tree", "-r", "-M", "-l5000", "--name-status", "--diff-filter=R", f"{first}^", first).splitlines():
+            if l.split("\t")[2:] == [new]:
+                path, tip = l.split("\t")[1], f"{first}^"
     try:                                                   # every version of the board from one git process
-        raw = subprocess.run(["git", "-C", d, "cat-file", "--batch"], input="".join(f"{s}:{path}\n" for s in shas).encode(),
-                             capture_output=True, timeout=300).stdout if shas else b""
+        raw = subprocess.run(["git", "-C", d, "cat-file", "--batch"], input="".join(f"{s}:{p}\n" for s, p in at).encode(),
+                             capture_output=True, timeout=300).stdout if at else b""
     except (OSError, subprocess.SubprocessError):
         raw = b""
-    at = 0
-    for sha in shas:
-        last = sha
-        end = raw.find(b"\n", at)
+    out, i = [], 0
+    for sha, _ in at:
+        end = raw.find(b"\n", i)
         if end < 0:
             break
-        head, at = raw[at:end].split(), end + 1
+        head, i = raw[i:end].split(), end + 1
         if len(head) != 3 or head[1] != b"blob":           # the board was not at this path in that commit
             continue
-        size = int(head[2])
-        body, at = raw[at:at + size].decode(errors="replace"), at + size + 1
+        body, i = raw[i:i + int(head[2])].decode(errors="replace"), i + int(head[2]) + 1
         try:
-            _, tabs = sections(body.splitlines())
+            tabs = sections(body.splitlines())[1]
         except (StopIteration, IndexError):
             continue
-        for t in tabs:
-            for _, r in t["rows"]:
-                for c, h in zip(r[1:], t["header"][1:]):
-                    if any(m in c for m in DONE):
-                        first.setdefault((key(r[0]), h.upper()), sha)
-    return first, last
+        if tabs:
+            out.append((sha, tabs))
+    return out
+
+
+def lead(cell: str) -> str:
+    """The id or the version number a row opens with, if it opens with one."""
+    m = LEAD_ID.match(cell) or re.match(r"^\**v?(\d+(?:\.\d+)+)\b", cell)
+    return m.group(1) if m else ""
+
+
+def words(cell: str) -> list[str]:
+    """A row's own words: its pointers left out, since most rows of a board point at the same design."""
+    return re.findall(r"[a-z0-9]+", re.sub(r"`[^`]*(?:/|\.md)[^`]*`|§\S*", " ", cell).lower())
+
+
+def opening(cell: str) -> str:
+    return " ".join(words(cell.split(" — ")[0]))
+
+
+def covered(cell: str, other: str) -> float:
+    """How much of what a row opens with the other row holds."""
+    mine = {w for w in words(cell.split(" — ")[0]) if w not in COMMON}
+    return len(mine & set(words(other))) / len(mine) if len(mine) > 1 else 0.0
+
+
+def alike(a: str, b: str) -> float:
+    m = difflib.SequenceMatcher(None, " ".join(words(a)), " ".join(words(b)), autojunk=False)
+    return m.ratio() if m.real_quick_ratio() >= ALIKE and m.quick_ratio() >= ALIKE else 0.0
+
+
+def marked(row: list[str], header: list[str]) -> set[str]:
+    return {h.upper() for c, h in zip(row[1:], header[1:]) if any(m in c for m in DONE)}
+
+
+def same_rows(new: dict, old: dict) -> tuple[dict[int, int], set[int], set[int]]:
+    """Which row of a table's older version each row of its newer one is: by its text, the id it opens with, how it
+    begins, how alike the two wordings are, and last by its place, one row put where one row stood. A row split in two
+    is the older row of both. Also the rows matched by place or by a split alone, whose two wordings a reader compares,
+    and the rows whose place another wording held and that were not matched to it.
+
+    A place says two wordings are one thing only where the marks say it too: none lost, and a step after the first
+    carried over, since every new row opens with its first step marked."""
+    N, O = [r for _, r in new["rows"]], [r for _, r in old["rows"]]
+    out: dict[int, int] = {}
+    loose: set[int] = set()
+    begun: set[int] = set()
+
+    def free() -> tuple[list[int], list[int]]:
+        used = set(out.values())
+        return [n for n in range(len(N)) if n not in out], [o for o in range(len(O)) if o not in used]
+
+    def may_be(n: int, o: int) -> bool:
+        a, b = lead(N[n][0]), lead(O[o][0])
+        return not (a and b and a != b)
+
+    def keeps_marks(n: int, o: int) -> bool:
+        a, b = marked(N[n], new["header"]), marked(O[o], old["header"])
+        return b <= a if new["header"][1:] == old["header"][1:] else len(b) <= len(a)
+
+    for how in (lambda c: c, lead, key, opening):
+        ns, os_ = free()
+        at: dict[str, list[int]] = {}
+        for o in os_:
+            at.setdefault(how(O[o][0]), []).append(o)
+        mine = [how(N[n][0]) for n in ns]
+        for n, v in zip(ns, mine):
+            here = at.get(v, [])
+            if v and here and (N[n][0] == O[here[0]][0] or (len(here) == 1 and mine.count(v) == 1 and may_be(n, here[0]))):
+                out[n] = here.pop(0)
+    ns, os_ = free()
+    for like, n, o in sorted(((-alike(N[n][0], O[o][0]), n, o) for n in ns for o in os_ if may_be(n, o))):
+        if -like >= ALIKE and n not in out and o not in out.values():
+            out[n] = o
+    fixed, last = [(-1, -1)], -1
+    for n in sorted(out):
+        if out[n] > last:
+            last = out[n]
+            fixed.append((n, last))
+    fixed.append((len(N), len(O)))
+    ns, os_ = free()
+    for (n0, o0), (n1, o1) in zip(fixed, fixed[1:]):       # between two rows that stayed, as many rows as stood there
+        gn, go = [n for n in ns if n0 < n < n1], [o for o in os_ if o0 < o < o1]
+        if len(gn) == len(go):
+            for n, o in zip(gn, go):
+                if may_be(n, o) and keeps_marks(n, o) and len(marked(O[o], old["header"])) > 1:
+                    out[n] = o
+                    loose.add(n)
+                elif may_be(n, o):
+                    begun.add(n)
+    here = {r[0] for r in N}
+    for n in free()[0]:                                    # one row split into several
+        cands = [(max(covered(N[n][0], O[o][0]), alike(N[n][0], O[o][0])), o) for o in range(len(O))
+                 if O[o][0] not in here and may_be(n, o) and keeps_marks(n, o)
+                 and (covered(N[n][0], O[o][0]) >= COVERED or alike(N[n][0], O[o][0]) >= ALIKE)]
+        if cands:
+            out[n] = max(cands)[1]
+            loose.add(n)
+    return out, loose, begun - set(out)
+
+
+def first_marks(board: str, tabs: list[dict]) -> tuple[dict, dict, dict]:
+    """For each row of the board, by its line, and each step: the commit that first recorded the step done, the row
+    followed back from the board as it stands through every version. And, for each row followed through a wording that
+    only its place or a split ties to it, the commit that reworded it; and for each row taken to begin where another
+    wording stood in its place, the commit that put it there."""
+    first: dict[tuple[int, str], str] = {}
+    reworded: dict[int, str] = {}
+    begins: dict[int, str] = {}
+    newer = tabs
+    where = {li: (t, r) for t, tab in enumerate(tabs) for r, (li, _) in enumerate(tab["rows"])}
+    text = {li: cells[0] for tab in tabs for li, cells in tab["rows"]}
+    newer_sha = ""
+    for sha, older in versions(board):
+        pairs: dict[tuple[int, int], tuple[int, int]] = {}
+        loose: set[tuple[int, int]] = set()
+        begun: set[tuple[int, int]] = set()
+        left, tables = list(range(len(older))), set()
+        for how in (lambda x: x["name"], lambda x: x["name"].split(" — ")[0], lambda x: tuple(x["header"])):
+            for t, tab in enumerate(newer):
+                same = [o for o in left if how(older[o]) == how(tab)]
+                if len(same) == 1 and t not in tables:
+                    tables.add(t)
+                    left.remove(same[0])
+                    got, by_place, new_there = same_rows(tab, older[same[0]])
+                    pairs.update({(t, n): (same[0], o) for n, o in got.items()})
+                    loose |= {(t, n) for n in by_place}
+                    begun |= {(t, n) for n in new_there}
+        taken = set(pairs.values())
+        spare = {r[0]: (t, i) for t, tab in enumerate(older) for i, (_, r) in enumerate(tab["rows"]) if (t, i) not in taken}
+        now = {}
+        for li in text:
+            at = where.get(li)
+            if at in pairs:
+                now[li] = pairs[at]
+                if at in loose:
+                    reworded[li] = newer_sha or "not committed"
+            elif text[li] in spare:                        # moved from another table, or away for a while
+                now[li] = spare[text[li]]
+            else:
+                if at in begun:
+                    begins[li] = newer_sha or "not committed"
+                continue
+            begins.pop(li, None)
+            t, r = now[li]
+            row = older[t]["rows"][r][1]
+            text[li] = row[0]
+            for step in marked(row, older[t]["header"]):
+                first[(li, step)] = sha
+        where, newer, newer_sha = now, older, sha
+    return first, reworded, begins
 
 
 def prefixes(names: list[str]) -> dict[str, str]:
@@ -126,39 +285,207 @@ def prefixes(names: list[str]) -> dict[str, str]:
     return out
 
 
-def index(folder: str, what: str, entries: list[tuple[str, str]]) -> None:
-    """Give a folder its `CLAUDE.md` where it has none, and each entry its one line there where it has none."""
+def index(folder: str, what: str, entries: list[tuple[str, str]], make: bool = True) -> list[str]:
+    """Give a folder its `CLAUDE.md` where it has none, and each entry its one line there where it has none: after the
+    index's last line, in the form that index has. The names it wrote a line for."""
     path = os.path.join(folder, "CLAUDE.md")
-    body = open(path).read().rstrip("\n") + "\n" if os.path.exists(path) else f"# {what}\n\n"
+    if not os.path.exists(path) and not make:
+        return []
+    lines = open(path).read().rstrip("\n").splitlines() if os.path.exists(path) else [f"# {what}", ""]
+    wrote = []
     for name, line in entries:
-        if f"`{name}`" in body or f"({name})" in body:
+        body, bare = "\n".join(lines), name.rstrip("/")
+        if re.search(r"[`(/]" + re.escape(os.path.basename(bare) if "/" in bare else bare) + r"/?[`)]", body):
             continue
-        last = next((l for l in reversed(body.splitlines()) if l.strip()), "")
-        if last.startswith("|") and last.count("|") == 3:     # the index is a table of two columns: a row of it
-            body += f"| `{name}` | {line} |\n"
-        elif re.search(r"(?m)^- \[", body):                   # its lines are links: a link
-            body += f"- [{name}]({name}) — {line}\n"
+        last = None                                       # the last line of the index: one that opens with something here
+        for i, l in enumerate(lines):
+            m = re.match(r"^\s*(?:\|\s*|[-*] )(?:\[?`([^`]+)`|\[([^\]]+)\]\()", l)
+            if m and os.path.exists(os.path.join(folder, (m.group(1) or m.group(2)).split("#")[0])):
+                last = i
+        if last is None:
+            if lines[-1].startswith("|"):
+                last = len(lines) - 1
+            elif lines[-1].strip() and not re.match(r"^\s*[-*] ", lines[-1]):
+                lines.append("")
+        if last is not None and lines[last].lstrip().startswith("|"):
+            new = f"| `{name}` | {line} |" + " |" * max(0, G._cell_count(lines[last]) - 2)
         else:
-            body += f"- `{name}` — {line}\n"
-    open(path, "w").write(body)
+            new = f"- [{name}]({name}) — {line}" if re.search(r"(?m)^- \[", body) else f"- `{name}` — {line}"
+            while last is not None and last + 1 < len(lines) and re.match(r"^\s+\S", lines[last + 1]):
+                last += 1                                 # the index line's own continuation
+        lines.insert(len(lines) if last is None else last + 1, new)
+        wrote.append(name)
+    open(path, "w").write("\n".join(lines) + "\n")
+    return wrote
+
+
+def folder(path: str) -> None:
+    """Make a folder with the scaffold every folder carries: `.claude/` and its three folders, each held in git."""
+    if os.path.isdir(path):
+        return
+    for kind in ("rules", "skills", "agents"):
+        os.makedirs(os.path.join(path, ".claude", kind))
+        open(os.path.join(path, ".claude", kind, ".gitkeep"), "w").close()
+
+
+def rebased(line: str, bases: list[str], to: str) -> str:
+    """A row's line with each path in it written from another folder: a path found from the board, the project or the
+    repository names the same file from `to`; one that climbs and is found nowhere keeps the place it named."""
+    def there(word: str) -> str:
+        path, _, text = word.partition("#")
+        if not path or path[0] in "~/" or "://" in path or not ("/" in path or "." in path):
+            return word
+        base = next((b for b in bases if b and os.path.exists(os.path.join(b, path))), bases[0] if path.startswith("../") else None)
+        if base is None:
+            return word
+        return os.path.relpath(os.path.join(base, path), to) + ("/" if path.endswith("/") else "") + ("#" + text if text else "")
+    line = re.sub(r"`([^`\s]+)([^`]*)`", lambda m: f"`{there(m.group(1))}{m.group(2)}`", line)
+    return re.sub(r"\]\(([^)\s]+)\)", lambda m: f"]({there(m.group(1))})", line)
+
+
+def named_flow(before: list[str], phases_i: int | None, bdir: str, proj: str) -> str | None:
+    """The dev flow or skill a table's own lines name: the file its phases line names right after the word, else a dev
+    flow or a skill any line that speaks of a flow, its steps or its states names — a file of this project, since a
+    signature is written into it."""
+    def there(f: str) -> bool:
+        full = os.path.expanduser(f) if f.startswith("~") else os.path.join(bdir, f)
+        return f.endswith(".md") and os.path.isfile(full) and os.path.realpath(full).startswith(os.path.realpath(proj) + os.sep)
+    if phases_i is not None:
+        l = before[phases_i]
+        m = re.match(r"[*_]*\s*\((?:the )?`([^`\s]+)`", l[G._PHASES.search(l).end():])
+        if m and there(m.group(1)) and os.path.basename(m.group(1)) not in ("DESIGN.md", "CLAUDE.md", "CHANGELOG.md"):
+            return m.group(1)
+    for l in " ".join(x if x.strip() else "\n" for x in before).split("\n"):
+        if re.search(r"(?i)\b(flow|steps?|phases?|states?)\b", l):
+            for f in re.findall(r"`([^`\s]+)`", l):
+                if (os.path.basename(f).startswith("22-seq-") or os.path.basename(f) == "SKILL.md") and there(f):
+                    return f
+    return None
+
+
+def phases_named(before: list[str], phases_i: int | None, flow: str, steps: list[str]) -> list[str]:
+    """The table's own lines with its flow named on the phases line right after the word, every word of them kept."""
+    if phases_i is None:
+        return [f"Phases (`{flow}`): " + " → ".join(steps)] + before
+    l = before[phases_i]
+    at = G._PHASES.search(l).end()
+    at += len(re.match(r"[*_]*", l[at:]).group(0))
+    rest = l[at:]
+    if re.match(r"\s*\((?:the )?`" + re.escape(flow) + "`", rest):
+        return before
+    opened = re.match(r"\s*\(", rest)
+    rest = f" (`{flow}` · " + rest[opened.end():] if opened else f" (`{flow}`)" + rest
+    return before[:phases_i] + [l[:at] + rest] + before[phases_i + 1:]
+
+
+def unmarked(lines: list[str]) -> list[str]:
+    """The board's lines with the clause every board of marks carries, that a mark means reached, said of a cell."""
+    mark = r"`?●`?\s*=\s*reached\b"
+    s = re.sub(r"(^|[.)!?*:]\s+|\n)" + mark, lambda m: f"{m.group(1)}A cell is empty until its step is done, and then {SHOWN}",
+               "\n".join(lines))
+    return re.sub(r"([,;·]\s+)" + mark, lambda m: f"{m.group(1)}a cell empty until its step is done and then holding what shows it",
+                  s).split("\n")
+
+
+def read_order(proj: str) -> bool | None:
+    """Give the `DESIGN.md`'s READ ORDER its line for the id registry. True when it wrote it, False when the READ ORDER
+    names the registry already, None when the design has no READ ORDER to write it in."""
+    path = os.path.join(proj, "DESIGN.md")
+    lines = open(path).read().split("\n")
+    top = next((i for i, l in enumerate(lines) if re.match(r"^#{1,3} +READ ORDER\b", l)), None)
+    if top is None:
+        return None
+    end = next((i for i in range(top + 1, len(lines)) if re.match(r"^#{1,3} ", lines[i])), len(lines))
+    if any("ids.md" in l for l in lines[top:end]):
+        return False
+    at = folders = next((i for i in range(top + 1, end) if ORDER_LINES.match(lines[i])), end)
+    while at > top + 1 and (not lines[at - 1].strip() or lines[at - 1].startswith("> **WARNING: STATE MENTIONED")):
+        at -= 1
+    opened = next((i for i in range(at - 1, top, -1) if lines[i].startswith(("> **WARNING: STATE MENTIONED", "> **END OF STATE"))), None)
+    if opened is not None and "WARNING" in lines[opened]:  # a fenced passage keeps every word: the line goes before it
+        at = opened
+        while at > top + 1 and not lines[at - 1].strip():
+            at -= 1
+    k = at - 1
+    while k > top and re.match(r"^\s+\S", lines[k]):
+        k -= 1
+    new = ["- for what an id on the board names → the id registry, `design/ids.md`"]
+    if folders < end and lines[folders].startswith("- ") and not lines[folders - 1].startswith("> ") and at != opened:
+        lines[folders:folders] = new                       # the list's next line, before the lines that name folders
+        open(path, "w").write("\n".join(lines))
+        return True
+    if not re.match(r"^[-*] ", lines[k]):
+        new.insert(0, "")
+    if at < len(lines) and lines[at].strip() and not re.match(r"^[-*] ", lines[at]):
+        new.append("")
+    lines[at:at] = new
+    open(path, "w").write("\n".join(lines))
+    return True
+
+
+def board_index(board: str, proj: str, names: list[str]) -> str | None:
+    """Give the repository's index of boards the tables this board now has and its row does not name: the index file."""
+    root = git(proj, "rev-parse", "--show-toplevel").strip()
+    here = os.path.realpath(proj)
+    while root and here != root and here.startswith(root):
+        here = os.path.dirname(here)
+        path = os.path.join(here, ".claude", "rules", "29b-state-index.md")
+        if not os.path.isfile(path):
+            continue
+        rel, lines = os.path.relpath(os.path.realpath(board), here), open(path).read().split("\n")
+        for i, l in enumerate(lines):
+            if not (l.startswith("|") and rel in l):
+                continue
+            cells = G._cells(l)
+            has = [c.strip() for c in cells[-1].split(" · ")]
+            new = [n for n in names if n not in has]
+            if new and set(has) & set(names):
+                lines[i] = G._join(cells[:-1] + [" · ".join(has + new)])
+                open(path, "w").write("\n".join(lines))
+                return path
+    return None
 
 
 def clean(s: str) -> str:
     return re.sub(r"^[✅⛔⭐⏸\s]+", "", s).strip()
 
 
-def shorten(s: str, limit: int = 296) -> tuple[str, bool]:
-    """A board's cell holds at most 300 characters: a longer line is cut at its last whole part, never inside a
-    pointer, and the caller says which rows were cut; the whole line stays in the kept board and its map."""
+def is_path(tok: str) -> bool:
+    return bool(re.match(r"^[^\s`]*(?:/[^\s`]*|\.md[^\s`]*)$", tok))
+
+
+def shorten(s: str, limit: int = 296) -> tuple[str, bool, list[str]]:
+    """A board's cell holds at most 300 characters: a longer line has its prose cut, at its last whole part or its last
+    whole word, and keeps every pointer; the caller says which rows were cut and which pointers did not fit even so. The
+    whole line stays in the kept board and its map."""
     if len(s) <= limit:
-        return s, False
-    s = s[:limit]
-    if s.count("`") % 2:
-        s = s[: s.rindex("`")]
-    cut = max(s.rfind(" — "), s.rfind(" · "), s.rfind("; "))
-    if cut > limit // 2:
-        s = s[:cut]
-    return s.rstrip(" —·;,("), True
+        return s, False, []
+    parts, tail = s.split(" — "), []
+    while len(parts) > 1 and re.match(r"^`([^`]+)`", parts[-1]) and is_path(re.match(r"^`([^`]+)`", parts[-1]).group(1)):
+        tail[:0] = parts.pop().split(" · ")                # the pointers the line ends with, each with what it says of its place
+    prose, lost = " — ".join(parts), []
+
+    def cut(room: int) -> str:
+        p = prose[:max(room, 0)]
+        if p.count("`") % 2:
+            p = p[: p.rindex("`")]
+        at = max(p.rfind(" — "), p.rfind(" · "), p.rfind("; "))
+        p = p[:at] if at > room // 2 else (p[: p.rfind(" ")] if len(prose) > room and " " in p else p)
+        return p.rstrip(" —·;,(") + " …"
+
+    while True:
+        kept = cut(limit - 5 - len(" · ".join(tail))) if len(prose) > limit - 3 - len(" · ".join(tail)) else prose
+        ends = set(re.findall(r"`([^`]+)`", " · ".join(tail)))
+        more = [t for t in re.findall(r"`([^`]+)`", prose) if is_path(t) and f"`{t}`" not in kept and t not in ends | set(lost)]
+        if more:
+            tail.append(f"`{more[0]}`")
+        elif tail and kept != prose and len(kept) < limit // 4:
+            lost += re.findall(r"`([^`]+)`", tail.pop())
+        else:
+            break
+        if len(" · ".join(tail)) > limit * 3 // 4:
+            lost += re.findall(r"`([^`]+)`", tail.pop())
+    return (kept + (" — " + " · ".join(tail) if tail else "")), True, lost
 
 
 def main() -> int:
@@ -170,19 +497,21 @@ def main() -> int:
                     "the project where the project's folder publishes and its publisher does not leave workspace/ out")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
-    board = os.path.abspath(a.board)
+    board = os.path.realpath(a.board)                      # where the file lies: a path climbs from there, never from a link
     bdir, proj = os.path.dirname(board), G._project(board)
     text = open(board).read()
     lines = text.splitlines()
     pre, tabs = sections(lines)
     ident = G._ident(board)
     top, closure = G.TOP[ident][0], G.CLOSURE[ident]
+    root = git(proj, "rev-parse", "--show-toplevel").strip()
     if tabs and top not in {t["name"] for t in tabs}:      # the closure's table, where the board has none yet
         last_step = G.TOP[ident][1]
+        kind = "version" if ident == "DEV" else "deliverable"
         tabs.append({"name": top, "heading": f"## {top}", "rows": [], "after": [""], "header": ["id", "MADE", last_step],
                      "before": [f"Phases: MADE → {last_step}. The board's one top, the closure {closure}: MADE once every "
-                                f"row whose `NEXT` names the row has reached its own table's last step; {last_step} names "
-                                f"what shows it.", ""], "added": True})
+                                f"row whose `NEXT` names the {kind} has reached its own table's last step; {last_step} "
+                                f"names what shows it.", ""], "added": True})
     old = [t for t in tabs if not (t["header"] and t["header"][0].lower() == "id")]
     if not tabs:
         print(f"move_board: {board} holds no table under a `## ` heading — nothing here is a flow's table to move; "
@@ -197,7 +526,7 @@ def main() -> int:
         return 1
     born = BORN_ON_BOARD | {x.strip() for x in a.board_born.split(",") if x.strip()}
     pfx = prefixes([t["name"] for t in tabs])
-    first, last = first_marks(board)
+    first, reworded, begins = first_marks(board, tabs)
     declared = {k: v for k, v in G.design_ids(proj)[0].items()}
     today = datetime.date.today().isoformat()
     rec_dir = os.path.abspath(a.record_dir) if a.record_dir else os.path.join(
@@ -228,7 +557,7 @@ def main() -> int:
         return src, proof
 
     used, registry, flows, mapping = set(), {}, {}, []
-    notes = {"commit": 0, "record": 0, "paths": 0, "dropped": [], "cut": [], "no_arrow": []}
+    notes = {"commit": 0, "record": 0, "paths": 0, "dropped": [], "cut": [], "lost": [], "no_arrow": [], "reworded": [], "begins": []}
     new_tables = []
     for t in tabs:
         name, hdr = t["name"], t["header"]
@@ -271,10 +600,11 @@ def main() -> int:
             line = clean(cell0) + "".join(f" — {clean(r[i])}" for i in extra if r[i].strip("—- "))
             mapping.append((li + 1, rid, name, line))
             if kind == "design" and rid not in declared:
-                registry.setdefault(name, []).append((rid, line))
-            id_cell, was_cut = (rid, False) if kind == "design" else shorten(line if line.startswith(rid) else f"{rid} — {line}")
+                registry.setdefault(name, []).append((rid, rebased(line, [bdir, proj, root], os.path.join(proj, "design"))))
+            id_cell, was_cut, lost = (rid, False, []) if kind == "design" else shorten(line if line.startswith(rid) else f"{rid} — {line}")
             if was_cut:
                 notes["cut"].append(rid)
+            notes["lost"] += [f"{rid} `{p}`" for p in lost]
             src, proof = paths(" ".join(r))
             done = [s for s, i in zip(steps, step_cols) if any(mk in r[i] for mk in DONE)]
             cells = []
@@ -292,8 +622,12 @@ def main() -> int:
                     ev = proof[:2] if proof and (s == done[-1] or PROOF.search(s)) else (src[:3] if src and s in ("WRITTEN", "BUILT") else [])
                     if ev:
                         notes["paths"] += 1
-                    elif first.get((key(cell0), s)) or last:
-                        ev, notes["commit"] = ["git:" + (first.get((key(cell0), s)) or last)], notes["commit"] + 1
+                    elif first.get((li, s)):
+                        ev, notes["commit"] = ["git:" + first[(li, s)]], notes["commit"] + 1
+                        if li in reworded and f"{rid} ({reworded[li]})" not in notes["reworded"]:
+                            notes["reworded"].append(f"{rid} ({reworded[li]})")
+                        if begins.get(li) == first[(li, s)] and f"{rid} ({begins[li]})" not in notes["begins"]:
+                            notes["begins"].append(f"{rid} ({begins[li]})")
                     else:
                         snip = re.split(r" · |`|#|\|", clean(cell0))[0][:40].strip()
                         ev, notes["record"] = [f"{rec_rel}#{snip}" if snip else rec_rel], notes["record"] + 1
@@ -304,31 +638,22 @@ def main() -> int:
         # the flow file that states the signature
         builtin = G.BUILTIN.get(name)
         needs_sig = not (builtin and [s for s, _ in builtin["steps"]] == steps)
-        flow, phases_i = None, next((k for k, l in enumerate(t["before"]) if G._PHASES.search(l)), None)
-        if phases_i is not None:
-            for tok in G._FLOW.findall(t["before"][phases_i]):
-                f = tok.split()[0] if tok.split() else ""
-                full = os.path.expanduser(f) if f.startswith("~") else os.path.join(bdir, f)
-                if f and os.path.isfile(full) and not f.endswith("DESIGN.md"):
-                    flow = f
-                    break
+        phases_i = next((k for k, l in enumerate(t["before"]) if G._PHASES.search(l)), None)
+        flow = named_flow(t["before"], phases_i, bdir, proj)
         before = list(t["before"])
         if needs_sig:
             made = flow is None
             if made:
                 flow = "22-seq-" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") + ".md"
-                if phases_i is not None and ":" in before[phases_i]:   # the board's own phases line, given its file
-                    before[phases_i] = f"Phases (`{flow}`):" + before[phases_i].split(":", 1)[1]
-                else:
-                    before = [f"Phases (`{flow}`): " + " → ".join(steps)] + before
-            flows[flow] = flows.get(flow, {"made": made, "said": [l for l in t["before"] if l.strip()], "sigs": []})
+            before = phases_named(before, phases_i, flow, steps)
+            flows[flow] = flows.get(flow, {"made": made, "said": [l for l in unmarked(t["before"]) if l.strip()], "sigs": []})
             checks = ["declared" if s in computed else "evidence" for s in steps]
             flows[flow]["sigs"].append((name, pfx[name], kind, list(zip(steps, checks)), sorted(
                 {re.sub(r"[0-9].*$", "", row[0].split(" ")[0]) for row in rows} | {pfx[name]})))
-        new_tables.append((t, {"before": before, "steps": steps, "rows": rows, "next": nxt}))
+        new_tables.append((t, {"before": unmarked(before), "steps": steps, "rows": rows, "next": nxt}))
 
     # the board
-    out = [l for i, l in enumerate(pre) if not (mer and mer[0][0] <= i <= mer[0][1])]
+    out = unmarked([l for i, l in enumerate(pre) if not (mer and mer[0][0] <= i <= mer[0][1])])
     while out and not out[-1].strip():
         out.pop()
     nid = {t["name"]: f"T{i}" for i, (t, _) in enumerate(new_tables)}
@@ -342,6 +667,8 @@ def main() -> int:
         out.append(f'  {nid[top]}["{top}"]' if top in nid else "")
     out += ["```", ""]
     for t, n in new_tables:
+        if out[-1].strip():
+            out.append("")
         out.append(t["heading"])
         if n is None:                                       # a table that already moves ids is kept as it is
             out += t["before"] + ["| " + " | ".join(t["header"]) + " |", "|---|" + ":-:|" * (len(t["header"]) - 1)]
@@ -350,7 +677,7 @@ def main() -> int:
         out += n["before"]
         out += ["| id | " + " | ".join(n["steps"]) + (" | NEXT |" if n["next"] else " |"),
                 "|---|" + ":-:|" * len(n["steps"]) + ("---|" if n["next"] else "")]
-        out += [G._join(r) for r in n["rows"]] + t["after"]
+        out += [G._join(r) for r in n["rows"]] + unmarked(t["after"])
     new_text = "\n".join(out).rstrip("\n") + "\n"
 
     print(f"move_board: {os.path.relpath(board, proj)} — {len(mapping)} row(s) in {len(old)} table(s) given ids; "
@@ -362,7 +689,9 @@ def main() -> int:
             print(f"   would {'write' if v['made'] else 'add a signature to'} {f}: {', '.join(s[0] for s in v['sigs'])}")
         return 0
 
-    os.makedirs(rec_dir, exist_ok=True)
+    made = [d for d in (os.path.join(proj, "workspace"), os.path.join(proj, "design")) if not os.path.isdir(d)]
+    for d in ([rec_dir] if a.record_dir else [os.path.join(proj, "workspace"), os.path.dirname(rec_dir), rec_dir]):
+        folder(d)
     idmap = "ids-map--" + os.path.basename(board).replace(".md", ".tsv")
     open(os.path.join(rec_dir, kept), "w").write(text)
     with open(os.path.join(rec_dir, idmap), "w") as fh:
@@ -370,7 +699,7 @@ def main() -> int:
         fh.writelines(f"{li}\t{rid}\t{tn}\t{ln}\n" for li, rid, tn, ln in mapping)
     index(rec_dir, "the board moved to ids — the board as it stood before its rows were given ids, kept so no claim is lost",
           [(kept, "the board as it stood, word for word"),
-           (idmap, "each old row's line number, the id it was given, its table and what the row said")])
+           (idmap, "each old row's line number, the id it was given, its table and what the row said, its paths as they read from the board's folder")])
     if not a.record_dir:
         index(os.path.dirname(rec_dir), "records — one dated folder per record of something done to this project",
               [(os.path.basename(rec_dir) + "/", "the board as it stood before its rows were given ids, and the map of old lines to ids")])
@@ -378,14 +707,16 @@ def main() -> int:
               [("records/", "one dated folder per record")])
     if registry:
         ids = os.path.join(proj, "design", "ids.md")
-        os.makedirs(os.path.dirname(ids), exist_ok=True)
+        folder(os.path.dirname(ids))
         body = open(ids).read().rstrip("\n") + "\n" if os.path.exists(ids) else (
             "# The id registry — every thing this design names that no section heads, by its id\n\n"
             "REFERENCE DETAIL — READ when its topic is the active task; NOT deprecated, NOT skippable\n\n"
             "Details `../DESIGN.md`. Each row declares one id: the id, what the thing is and where it is designed. A "
-            "board's row names a thing by its id and nothing more.\n")
+            "board's row names a thing declared here by its id and nothing more; a thing born on the board, as a question "
+            "for the owner is, is declared nowhere and keeps its line there.\n")
         for name, rows in registry.items():
-            body += f"\n## {name}\n\n| id | what it is, and where it is designed |\n|---|---|\n"
+            head = rebased(name, [bdir, proj, root], os.path.join(proj, "design"))
+            body += f"\n## {head}\n\n| id | what it is, and where it is designed |\n|---|---|\n"
             body += "".join(f"| **{i}** | {w} |\n" for i, w in rows)
         open(ids, "w").write(body)
         index(os.path.dirname(ids), "design — the pages of this project's design, each linked from `../DESIGN.md`",
@@ -403,6 +734,18 @@ def main() -> int:
                      + "".join(f"{s}: {c}\n" for s, c in steps) + "```\n")
         open(full, "w").write(body)
     open(board, "w").write(new_text)
+    # the lines above what was made: the read order, the project's index, the repository's index of boards
+    ordered = read_order(proj) if registry else False
+    toc, toc_tool = os.path.join(bdir, "design_toc.md"), os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "design-toc", "design_toc.py")
+    toc_made = bool(ordered) and os.path.exists(toc) and os.path.exists(toc_tool) and subprocess.run(
+        [sys.executable, toc_tool, proj], capture_output=True, text=True).returncode == 0
+    above = [(os.path.basename(d) + "/", w) for d, w in (
+        (os.path.join(proj, "design"), "the pages of the design: `ids.md`, the id registry, the id of each thing the design names that no section heads"),
+        (os.path.join(proj, "workspace"), "what using and developing this project produced, sorted by kind")) if d in made and os.path.isdir(d)]
+    above += [(os.path.relpath(os.path.join(bdir, f), proj), f"the steps a row of {', '.join(s[0] for s in v['sigs'])} moves through")
+              for f, v in flows.items() if v["made"]]
+    indexed = index(proj, "", above, make=False)
+    listed = board_index(board, proj, [t["name"] for t, _ in new_tables])
     try:
         G.check_ids(board, write=True)
     except (OSError, StopIteration):
@@ -415,9 +758,19 @@ def main() -> int:
         print(f"   {len(notes['dropped'])} cell(s) held words beside or in place of a mark; the words are in the kept "
               f"board, the first: {notes['dropped'][0]}")
     if notes["cut"]:
-        print(f"   {len(notes['cut'])} row line(s) were longer than a cell holds and were cut at their last whole part "
-              f"({' '.join(notes['cut'][:12])}); each whole line is in the kept map: read each cut row and see that "
-              f"the pointer it needs is still on it")
+        print(f"   {len(notes['cut'])} row line(s) were longer than a cell holds and had their prose cut, their pointers kept "
+              f"({' '.join(notes['cut'][:12])}); each whole line is in the kept map")
+    if notes["lost"]:
+        print(f"   {len(notes['lost'])} pointer(s) did not fit even so: {', '.join(notes['lost'][:12])} — shorten the row's "
+              f"prose by hand until each is back on it")
+    if notes["reworded"]:
+        print(f"   {len(notes['reworded'])} row(s) were followed back through a wording only their place in the table, or a "
+              f"row split in two, ties to them: {', '.join(notes['reworded'][:20])} — read each at the commit named, both "
+              f"wordings, and see that they are one thing; where they are not, that commit is the first that recorded it")
+    if notes["begins"]:
+        print(f"   {len(notes['begins'])} row(s) were put where another wording stood and nothing but the place ties the two, so "
+              f"each was taken to begin there: {', '.join(notes['begins'][:20])} — read each at the commit named; where the "
+              f"two are one thing, its first step was recorded earlier")
     if notes["no_arrow"]:
         print(f"   the board drew no arrow out of {', '.join(notes['no_arrow'])}, so each row there goes next to the "
               f"closure, {closure}: where its rows go to another table of this board first — a ruled question to the "
@@ -426,10 +779,18 @@ def main() -> int:
     if marks:
         print(f"   {len(marks)} line(s) of the board's own prose still speak of a mark (line {', '.join(map(str, marks[:8]))}): "
               f"reword each — a cell now holds what shows its step, never a mark")
+    done_above = (["`DESIGN.md`'s READ ORDER" + (", its table of contents regenerated" if toc_made else "")] if ordered else []) + (
+        [f"`CLAUDE.md` ({', '.join(indexed)})"] if indexed else []) + ([f"`{os.path.relpath(listed, root)}`"] if listed else [])
+    if done_above:
+        print(f"   gave its line in: {' · '.join(done_above)}")
+    if ordered is None:
+        print("   `DESIGN.md` has no READ ORDER, so the id registry, `design/ids.md`, has no line there: write the READ ORDER, "
+              "that line in it (`design-md`, `design-toc`)")
+    if ordered and os.path.exists(toc) and not toc_made:
+        print("   the design's table of contents is stale: regenerate it (`design-toc`)")
     print("   left for a reader, each through the skill that holds it: each new dev flow's steps described, and the "
-          "flow placed on the architecture map (`archi-diagram`); `DESIGN.md`'s READ ORDER given its line for the id "
-          "registry, `design/ids.md`, where it has none (`design-md`, `design-toc`); the folder of the kept board is "
-          "work (`how-to-save-work`); each table whose things are born on the board named with --board-born; each "
+          "flow placed on the architecture map (`archi-diagram`); the move's entry in the project's `CHANGELOG.md`; the folder of the kept board is work "
+          "(`how-to-save-work`); each table whose things are born on the board named with --board-born; each "
           "`git:` cell replaced by the file that shows the step, as its row is next worked")
     if left:
         print(f"\n   the gate still names {len(left)} thing(s):")
