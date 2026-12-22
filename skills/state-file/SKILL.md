@@ -166,7 +166,10 @@ the gate with `--write` and prints what the gate still names, its whole verdict,
 The commit that first recorded a step is found by following the row back through every version of the board, through
 each rename of the board's file or folder, and through each rewording of the row: a row is the same row by its text,
 by the id it opens with, by how alike the two wordings are, and last by its place in the table, where a step after
-the first was carried over. A step withdrawn and earned again names the commit where it was earned again. A row tied to its older wording by its place alone, or split from another row, is named
+the first was carried over. A step withdrawn and earned again names the commit where it was earned again. A program sees that a row's words changed
+under a mark that stood, and not whether the claim did: every such pair of wordings is written beside the kept board
+(`rewordings--<board>.tsv`), and each whose figures changed is named; on `## OPEN` a ruling with another figure is
+another ruling, so `RULED` and `CLEARED` name the commit that recorded the figure as it reads. A row tied to its older wording by its place alone, or split from another row, is named
 for you to read, and so is a row taken to begin where another wording stood. A row that left the board and came back
 later, on any of its tables, is followed to the row that left: word for word, or in other words where the two are alike
 enough, and then it is named with both commits to read; one only somewhat like a row that left is not followed, and is
@@ -190,7 +193,8 @@ the READ ORDER itself, with the line for `design/ids.md`, where the `DESIGN.md` 
 `design-toc` skills) · the kept board's folder is work (the `how-to-save-work` skill) · each row followed back by its
 place or through a split, each taken to begin where another wording stood, and each that came back or may have after
 leaving the board: both wordings read at the commits the
-mover names, and the cell corrected where they are not what it took them for · each line of the board's own prose
+mover names, and the cell corrected where they are not what it took them for · each pair in the `rewordings--` file whose
+claim changed under a mark that stood: its cell given the later commit · each line of the board's own prose
 that still speaks of a mark, reworded: a cell holds what shows its step · the `NEXT` of
 a table the old board drew no arrow from, which the mover sets to the closure: a ruled question goes next to the
 flow that builds what it ruled, where the board has one · a step's check made stronger than `evidence` where a

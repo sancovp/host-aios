@@ -175,6 +175,12 @@ def came_back(cell: str, gone: str) -> tuple[bool, float]:
             max(like, held if long_enough else 0.0))
 
 
+def figures(cell: str) -> set[str]:
+    """The figures a row states, `$300` or `1.4.0`: not those of its pointers, its dates, its ids or its own number."""
+    said = re.sub(r"^\W*\d+\s*[·.)]|`[^`]*`|\[[^\]]*\]\([^)]*\)|§ ?[\w.∞-]+|#\d+|\b20\d\d-\d\d(?:-\d\d)?\b|\b[A-Z]+\d+\b", " ", cell)
+    return set(re.findall(r"[$€£]?\d+(?:[.,]\d+)*(?:%|[kKmMG]B?\b)?", said))
+
+
 def marked(row: list[str], header: list[str]) -> set[str]:
     return {h.upper() for c, h in zip(row[1:], header[1:]) if any(m in c for m in DONE)}
 
@@ -245,20 +251,23 @@ def same_rows(new: dict, old: dict) -> tuple[dict[int, int], set[int], set[int]]
     return out, loose, begun - set(out)
 
 
-def first_marks(board: str, tabs: list[dict]) -> tuple[dict, dict, dict, dict, dict]:
+def first_marks(board: str, tabs: list[dict]) -> tuple[dict, dict, dict, dict, dict, dict]:
     """For each row of the board, by its line, and each step: the commit that first recorded the step done, the row
     followed back from the board as it stands through every version, and no further than a version where the step was
     unmarked: a step withdrawn and earned again was first recorded when it was earned again. And, for each row followed through a wording that
     only its place or a split ties to it, the commit that reworded it; and for each row taken to begin where another
     wording stood in its place, the commit that put it there. And, for each row that had left the board and came back
     in other words, the last commit that held it and the one that put it back; and the same two for each row only
-    somewhat like one that had left, which is not followed."""
+    somewhat like one that had left, which is not followed. And each row's rewordings under a mark that stood: the
+    commit that reworded it, the steps, both wordings, and the figures each states that the other does not. On a table of
+    questions a ruling with another figure is another ruling, so its `RULED` and `CLEARED` are followed no further."""
     first: dict[tuple[int, str], str] = {}
     reworded: dict[int, str] = {}
     begins: dict[int, str] = {}
     back: dict[int, tuple[str, str]] = {}
     maybe: dict[int, tuple[str, str]] = {}
     stands: set[tuple[int, str]] = set()                   # each step whose standing mark is found: an older one was withdrawn
+    under: dict[int, list[tuple]] = {}
     put: dict[int, str] = {}                               # each row not on the board yet, by the commit that put it there
     newer = tabs
     where = {li: (t, r) for t, tab in enumerate(tabs) for r, (li, _) in enumerate(tab["rows"])}
@@ -315,15 +324,22 @@ def first_marks(board: str, tabs: list[dict]) -> tuple[dict, dict, dict, dict, d
             put.pop(li, None)
             t, r = now[li]
             row = older[t]["rows"][r][1]
-            text[li] = row[0]
             done = marked(row, older[t]["header"])
+            stood = sorted(s for s in done if (li, s) in first and (li, s) not in stands)
+            if stood and words(text[li]) != words(row[0]):
+                was, now_says = figures(row[0]) - figures(text[li]), figures(text[li]) - figures(row[0])
+                changed = (sorted(was), sorted(now_says)) if was and now_says else None
+                under.setdefault(li, []).append((newer_sha or "not committed", stood, row[0], text[li], changed))
+                if changed and older[t]["name"].split(" — ")[0] == "OPEN":
+                    stands |= {(li, s) for s in stood if s in ("RULED", "CLEARED")}
+            text[li] = row[0]
             for step in {h.upper() for h in older[t]["header"][1:]}:
                 if step not in done and (li, step) in first:
                     stands.add((li, step))                 # unmarked here and marked after: earned again since
                 elif step in done and (li, step) not in stands:
                     first[(li, step)] = sha
         where, newer, newer_sha = now, older, sha
-    return first, reworded, begins, back, maybe
+    return first, reworded, begins, back, maybe, under
 
 
 GONE = "THE RETIRED"
@@ -656,7 +672,7 @@ def main() -> int:
         return 1
     born = BORN_ON_BOARD | {x.strip() for x in a.board_born.split(",") if x.strip()}
     pfx = prefixes([t["name"] for t in tabs])
-    first, reworded, begins, back, maybe = first_marks(board, tabs)
+    first, reworded, begins, back, maybe, under = first_marks(board, tabs)
     ruled_out = ways_out(tabs)                             # after the history is read by the tables as they were
     if ruled_out:
         edges_out = {GONE: top}
@@ -835,12 +851,20 @@ def main() -> int:
         folder(d)
     idmap = "ids-map--" + os.path.basename(board).replace(".md", ".tsv")
     open(os.path.join(rec_dir, kept), "w").write(text)
+    ids_of = {li - 1: rid for li, rid, _, _ in mapping}
+    again = "rewordings--" + os.path.basename(board).replace(".md", ".tsv")
+    if under:
+        with open(os.path.join(rec_dir, again), "w") as fh:
+            fh.write("id\treworded at\tthe steps that stood\tfigures changed\tthe wording before\tthe wording after\n")
+            fh.writelines("\t".join([ids_of[li], sha, " ".join(steps), " → ".join(" ".join(f) for f in ch) if ch else "", was, now]) + "\n"
+                          for li, rows in sorted(under.items()) for sha, steps, was, now, ch in rows)
     with open(os.path.join(rec_dir, idmap), "w") as fh:
         fh.write("old line\tid\ttable\twhat the row said\n")
         fh.writelines(f"{li}\t{rid}\t{tn}\t{ln}\n" for li, rid, tn, ln in mapping)
     index(rec_dir, "the board moved to ids — the board as it stood before its rows were given ids, kept so no claim is lost",
           [(kept, "the board as it stood, word for word"),
-           (idmap, "each old row's line number, the id it was given, its table and what the row said, its paths as they read from the board's folder")])
+           (idmap, "each old row's line number, the id it was given, its table and what the row said, its paths as they read from the board's folder")]
+          + ([(again, "each rewording of a row under a mark that stood, both wordings: a cell names the commit that first recorded its step, and a reader sees here whether the row then said the same thing")] if under else []))
     if not a.record_dir:
         index(os.path.dirname(rec_dir), "records — one dated folder per record of something done to this project",
               [(os.path.basename(rec_dir) + "/", "the board as it stood before its rows were given ids, and the map of old lines to ids")])
@@ -920,6 +944,13 @@ def main() -> int:
         print(f"   {len(notes['maybe'])} row(s) are somewhat like a row that had left the board, and were not followed to "
               f"it: {', '.join(notes['maybe'][:20])} — read each at both commits; where they are one thing, its first "
               f"step was recorded earlier")
+    if under:
+        said = [f"{ids_of[li]} ({' '.join(ch[0])} → {' '.join(ch[1])} at {sha})" for li, rows in sorted(under.items())
+                for sha, _, _, _, ch in rows if ch]
+        print(f"   {len(under)} row(s) were reworded under a mark that stood, each pair of wordings in {again} in the kept folder"
+              + (f"; in {len(said)} of the rewordings a figure changed: {', '.join(said[:20])}{' …' if len(said) > 20 else ''} — "
+                 f"where the step is about that figure, give its cell the commit named here" if said else "")
+              + "; a program sees that the words changed and not whether the claim did: read the pairs, and give a cell the later commit where it did")
     for name, n in ruled_out:
         print(f"   {name}'s last column was a way out from any step, so it is no step of that flow: {n} row(s) went to {GONE}"
               + (", and the steps each had reached before are on the kept board" if n else ", so nothing is lost with it")
