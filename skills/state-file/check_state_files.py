@@ -955,52 +955,12 @@ def _shown(path: str, base: str) -> str:
     return os.path.abspath(path) if rel.startswith("..") else rel
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("paths", nargs="*")
-    ap.add_argument("--json", action="store_true", help="emit backlog findings")
-    ap.add_argument("--finished", action="store_true",
-                    help="print, as JSON, every row that has reached its table's last step, with whether its board "
-                         "passes; the exit code is the gate's")
-    ap.add_argument("--write", action="store_true",
-                    help="first write every cell a check computes from what exists, then check")
-    # a project's copy, `<project>/.claude/skills/<this skill>/` → three up is `<project>/`; the host AIOS keeps its
-    # real copy at `<aios>/skills/state-file/` (no `.claude`) → two up. See the docstring's
-    # location clause: this default is why the shipped copy works at all.
-    _here = os.path.dirname(os.path.realpath(__file__))
-    _up = 3 if os.path.basename(os.path.dirname(os.path.dirname(_here))) == ".claude" else 2
-    ap.add_argument("--root", default=os.path.join(_here, *[".."] * _up))
-    a = ap.parse_args()
-    base = os.path.realpath(a.root)
-
-    # ⛔ ABSOLUTE, ALWAYS. `dirname("board_states.md")` is "", which breaks the per-dir DESIGN.md
-    # check and makes the verdict depend on the cwd.
-    targets = [os.path.abspath(p) for p in a.paths] or [
-        os.path.join(dp, f)
-        for dp, dns, fns in os.walk(base)
-        if not any(s in dp for s in ("node_modules", "/.git", "/.venv", "/dist", "__pycache__"))
-        for f in fns if f.endswith("states.md")       # `x_states.md`, and the bare `states.md` too
-    ]
-
-    # ⛔⛔ ZERO FILES IS NOT A PASS. A gate that checked nothing must never print the same line as
-    # a gate that checked everything and found it clean — that FALSE GREEN is how a wrong --root
-    # certifies an unexamined tree.
-    if not targets:
-        print(f"⛔ check_state_files: NOTHING WAS CHECKED — 0 `*states.md` under {base}\n"
-              f"   This is not a pass. Either the root is wrong (pass one explicitly with --root, "
-              f"or name the board's path), or this project owes a board (rule 28: every "
-              f"dir with a DESIGN.md has one).")
-        return 1
+def per_dir(targets: list[str], base: str) -> dict[str, list[dict]]:
+    """What the folder of each board owes, by board: one board per identity, a design, the design's stack."""
     # ── THE PER-DIR LAWS (rule 28): one states file per identity per project dir — at most
     # one WORK board (`*_work_states.md`) and one DEV board (any other) — and only where that
     # dir has a DESIGN.md. These are properties of a DIRECTORY, not of a file, so they are
     # checked over the whole target set.
-    if a.write:
-        for p in targets:
-            try:
-                check_ids(p, write=True)
-            except (OSError, StopIteration):
-                pass
     by_dir: dict[str, list[str]] = {}
     for p in targets:
         d = os.path.dirname(p)
@@ -1037,7 +997,52 @@ def main() -> int:
                               f"flowchart of the design's layers with its dependency arrows, "
                               f"drawn the same turn as the design (no code needed), never a "
                               f"placeholder"})
+    return extra
 
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("paths", nargs="*")
+    ap.add_argument("--json", action="store_true", help="emit backlog findings")
+    ap.add_argument("--finished", action="store_true",
+                    help="print, as JSON, every row that has reached its table's last step, with whether its board "
+                         "passes; the exit code is the gate's")
+    ap.add_argument("--write", action="store_true",
+                    help="first write every cell a check computes from what exists, then check")
+    # a project's copy, `<project>/.claude/skills/<this skill>/` → three up is `<project>/`; the host AIOS keeps its
+    # real copy at `<aios>/skills/state-file/` (no `.claude`) → two up. See the docstring's
+    # location clause: this default is why the shipped copy works at all.
+    _here = os.path.dirname(os.path.realpath(__file__))
+    _up = 3 if os.path.basename(os.path.dirname(os.path.dirname(_here))) == ".claude" else 2
+    ap.add_argument("--root", default=os.path.join(_here, *[".."] * _up))
+    a = ap.parse_args()
+    base = os.path.realpath(a.root)
+
+    # ⛔ ABSOLUTE, ALWAYS. `dirname("board_states.md")` is "", which breaks the per-dir DESIGN.md
+    # check and makes the verdict depend on the cwd.
+    targets = [os.path.abspath(p) for p in a.paths] or [
+        os.path.join(dp, f)
+        for dp, dns, fns in os.walk(base)
+        if not any(s in dp for s in ("node_modules", "/.git", "/.venv", "/dist", "__pycache__"))
+        for f in fns if f.endswith("states.md")       # `x_states.md`, and the bare `states.md` too
+    ]
+
+    # ⛔⛔ ZERO FILES IS NOT A PASS. A gate that checked nothing must never print the same line as
+    # a gate that checked everything and found it clean — that FALSE GREEN is how a wrong --root
+    # certifies an unexamined tree.
+    if not targets:
+        print(f"⛔ check_state_files: NOTHING WAS CHECKED — 0 `*states.md` under {base}\n"
+              f"   This is not a pass. Either the root is wrong (pass one explicitly with --root, "
+              f"or name the board's path), or this project owes a board (rule 28: every "
+              f"dir with a DESIGN.md has one).")
+        return 1
+    if a.write:
+        for p in targets:
+            try:
+                check_ids(p, write=True)
+            except (OSError, StopIteration):
+                pass
+    extra = per_dir(targets, base)
     rows = [(p, probs) for p in sorted(targets)
             if (probs := check(p) + extra.get(p, []))]
 

@@ -47,6 +47,8 @@ LEAD_ID = re.compile(r"^\**(" + G.ID + r")\**(?=\s*(?:[·—:|-]|$))")
 VERSION = re.compile(r"^\**v?(\d+(?:\.\d+)+|\d+)\b")
 COMMON = {"a", "an", "and", "as", "at", "by", "for", "in", "is", "it", "its", "of", "on", "or", "the", "to", "with"}
 ALIKE, COVERED = 0.6, 0.8          # how alike two wordings are, and how much of one's opening the other holds, to be one row
+SHARED, NEAR = 0.6, 0.5            # the words two wordings share, and how alike they are, for a row that left the board to be one that came later
+LONG = 8                           # how many words a wording needs for the share of them the other holds to say anything
 SHOWN = "holds what shows it"
 ORDER_LINES = re.compile(r"^[-*\s>`]*(ARCHIVE AND PROGRAM FOLDERS|COPIES, GENERATED OUTPUT|OUTPUTS OF USE|PROGRAM TEXT|NOT READ BY RULING)")
 
@@ -142,7 +144,33 @@ def covered(cell: str, other: str) -> float:
 
 def alike(a: str, b: str) -> float:
     m = difflib.SequenceMatcher(None, " ".join(words(a)), " ".join(words(b)), autojunk=False)
-    return m.ratio() if m.real_quick_ratio() >= ALIKE and m.quick_ratio() >= ALIKE else 0.0
+    return m.ratio() if m.real_quick_ratio() >= NEAR and m.quick_ratio() >= NEAR else 0.0
+
+
+def shared(a: str, b: str) -> float:
+    """How many of the shorter wording's words the other holds, a word by how it begins, so `noticed` is `noticing`."""
+    A, B = ({w[:5] for w in words(c) if w not in COMMON and len(w) > 2} for c in (a, b))
+    return len(A & B) / min(len(A), len(B)) if A and B else float(words(a) == words(b))
+
+
+def reworded_as(a: str, b: str) -> float:
+    """How alike two wordings are, none where they do not share most of their words: the letters of two short rows
+    about two things can be as alike as one row's rewording."""
+    return alike(a, b) if shared(a, b) > 0.5 else 0.0
+
+
+def came_back(cell: str, gone: str) -> tuple[bool, float]:
+    """Whether a row put on the board later is one that had left it, in other words, and how alike the two are; the
+    second alone, short of the first, is a likeness a reader compares. An id says two are different things and never
+    that they are one: an id left by one row is given to another."""
+    a, b = lead(cell), lead(gone)
+    if a and b and a != b:
+        return False, 0.0
+    held = shared(cell, gone)
+    like = alike(cell, gone) if held >= NEAR else 0.0
+    long_enough = min(len(words(cell)), len(words(gone))) >= LONG
+    return ((held > NEAR and like >= ALIKE) or (held >= SHARED and like >= NEAR and long_enough),
+            max(like, held if long_enough else 0.0))
 
 
 def marked(row: list[str], header: list[str]) -> set[str]:
@@ -185,7 +213,7 @@ def same_rows(new: dict, old: dict) -> tuple[dict[int, int], set[int], set[int]]
             if v and here and (N[n][0] == O[here[0]][0] or (len(here) == 1 and mine.count(v) == 1 and may_be(n, here[0]))):
                 out[n] = here.pop(0)
     ns, os_ = free()
-    for like, n, o in sorted(((-alike(N[n][0], O[o][0]), n, o) for n in ns for o in os_ if may_be(n, o))):
+    for like, n, o in sorted(((-reworded_as(N[n][0], O[o][0]), n, o) for n in ns for o in os_ if may_be(n, o))):
         if -like >= ALIKE and n not in out and o not in out.values():
             out[n] = o
     fixed, last = [(-1, -1)], -1
@@ -206,23 +234,28 @@ def same_rows(new: dict, old: dict) -> tuple[dict[int, int], set[int], set[int]]
                     begun.add(n)
     here = {r[0] for r in N}
     for n in free()[0]:                                    # one row split into several
-        cands = [(max(covered(N[n][0], O[o][0]), alike(N[n][0], O[o][0])), o) for o in range(len(O))
+        cands = [(max(covered(N[n][0], O[o][0]), reworded_as(N[n][0], O[o][0])), o) for o in range(len(O))
                  if O[o][0] not in here and may_be(n, o) and keeps_marks(n, o)
-                 and (covered(N[n][0], O[o][0]) >= COVERED or alike(N[n][0], O[o][0]) >= ALIKE)]
+                 and (covered(N[n][0], O[o][0]) >= COVERED or reworded_as(N[n][0], O[o][0]) >= ALIKE)]
         if cands:
             out[n] = max(cands)[1]
             loose.add(n)
     return out, loose, begun - set(out)
 
 
-def first_marks(board: str, tabs: list[dict]) -> tuple[dict, dict, dict]:
+def first_marks(board: str, tabs: list[dict]) -> tuple[dict, dict, dict, dict, dict]:
     """For each row of the board, by its line, and each step: the commit that first recorded the step done, the row
     followed back from the board as it stands through every version. And, for each row followed through a wording that
     only its place or a split ties to it, the commit that reworded it; and for each row taken to begin where another
-    wording stood in its place, the commit that put it there."""
+    wording stood in its place, the commit that put it there. And, for each row that had left the board and came back
+    in other words, the last commit that held it and the one that put it back; and the same two for each row only
+    somewhat like one that had left, which is not followed."""
     first: dict[tuple[int, str], str] = {}
     reworded: dict[int, str] = {}
     begins: dict[int, str] = {}
+    back: dict[int, tuple[str, str]] = {}
+    maybe: dict[int, tuple[str, str]] = {}
+    put: dict[int, str] = {}                               # each row not on the board yet, by the commit that put it there
     newer = tabs
     where = {li: (t, r) for t, tab in enumerate(tabs) for r, (li, _) in enumerate(tab["rows"])}
     text = {li: cells[0] for tab in tabs for li, cells in tab["rows"]}
@@ -245,9 +278,26 @@ def first_marks(board: str, tabs: list[dict]) -> tuple[dict, dict, dict]:
         taken = set(pairs.values())
         spare = {r[0]: (t, i) for t, tab in enumerate(older) for i, (_, r) in enumerate(tab["rows"]) if (t, i) not in taken}
         now = {}
+        away = {}
+        for li in text:                                    # a row not on this version, against each row that left after it
+            if where.get(li) not in pairs and text[li] not in spare:
+                put.setdefault(li, newer_sha or "not committed")
+                for gone, at in spare.items():
+                    same, like = came_back(text[li], gone)
+                    if same or like >= NEAR:
+                        away[(not same, -like, li)] = (gone, at)
+        for (loosely, _, li), (gone, at) in sorted(away.items()):
+            if loosely:
+                if li not in back:
+                    maybe.setdefault(li, (sha, put[li]))
+            elif li not in back and at not in now.values():
+                now[li], back[li] = at, (sha, put[li])
+                maybe.pop(li, None)
         for li in text:
             at = where.get(li)
-            if at in pairs:
+            if li in now:
+                pass
+            elif at in pairs:
                 now[li] = pairs[at]
                 if at in loose:
                     reworded[li] = newer_sha or "not committed"
@@ -258,13 +308,14 @@ def first_marks(board: str, tabs: list[dict]) -> tuple[dict, dict, dict]:
                     begins[li] = newer_sha or "not committed"
                 continue
             begins.pop(li, None)
+            put.pop(li, None)
             t, r = now[li]
             row = older[t]["rows"][r][1]
             text[li] = row[0]
             for step in marked(row, older[t]["header"]):
                 first[(li, step)] = sha
         where, newer, newer_sha = now, older, sha
-    return first, reworded, begins
+    return first, reworded, begins, back, maybe
 
 
 def prefixes(names: list[str]) -> dict[str, str]:
@@ -526,7 +577,7 @@ def main() -> int:
         return 1
     born = BORN_ON_BOARD | {x.strip() for x in a.board_born.split(",") if x.strip()}
     pfx = prefixes([t["name"] for t in tabs])
-    first, reworded, begins = first_marks(board, tabs)
+    first, reworded, begins, back, maybe = first_marks(board, tabs)
     declared = {k: v for k, v in G.design_ids(proj)[0].items()}
     today = datetime.date.today().isoformat()
     rec_dir = os.path.abspath(a.record_dir) if a.record_dir else os.path.join(
@@ -557,7 +608,8 @@ def main() -> int:
         return src, proof
 
     used, registry, flows, mapping = set(), {}, {}, []
-    notes = {"commit": 0, "record": 0, "paths": 0, "dropped": [], "cut": [], "lost": [], "no_arrow": [], "reworded": [], "begins": []}
+    notes = {"commit": 0, "record": 0, "paths": 0, "dropped": [], "cut": [], "lost": [], "no_arrow": [], "reworded": [], "begins": [],
+             "back": [], "maybe": []}
     new_tables = []
     for t in tabs:
         name, hdr = t["name"], t["header"]
@@ -628,6 +680,10 @@ def main() -> int:
                             notes["reworded"].append(f"{rid} ({reworded[li]})")
                         if begins.get(li) == first[(li, s)] and f"{rid} ({begins[li]})" not in notes["begins"]:
                             notes["begins"].append(f"{rid} ({begins[li]})")
+                        for note, gone in (("back", back), ("maybe", maybe)):
+                            put_back = f"{rid} (held at {gone[li][0]}, put there at {gone[li][1]})" if li in gone else ""
+                            if put_back and put_back not in notes[note]:
+                                notes[note].append(put_back)
                     else:
                         snip = re.split(r" · |`|#|\|", clean(cell0))[0][:40].strip()
                         ev, notes["record"] = [f"{rec_rel}#{snip}" if snip else rec_rel], notes["record"] + 1
@@ -750,7 +806,7 @@ def main() -> int:
         G.check_ids(board, write=True)
     except (OSError, StopIteration):
         pass
-    left = G.check(board)
+    left = G.check(board) + G.per_dir([board], proj).get(board, [])
     print(f"   kept: the board as it stood and the map of old lines to ids — {os.path.relpath(rec_dir, proj)}/")
     for f, v in flows.items():
         print(f"   {'wrote the dev flow' if v['made'] else 'added a signature to'} {f}: {', '.join(s[0] for s in v['sigs'])}")
@@ -771,6 +827,14 @@ def main() -> int:
         print(f"   {len(notes['begins'])} row(s) were put where another wording stood and nothing but the place ties the two, so "
               f"each was taken to begin there: {', '.join(notes['begins'][:20])} — read each at the commit named; where the "
               f"two are one thing, its first step was recorded earlier")
+    if notes["back"]:
+        print(f"   {len(notes['back'])} row(s) had left the board and came back in other words, and were followed back: "
+              f"{', '.join(notes['back'][:20])} — read each at both commits, and see that they are one thing; where they "
+              f"are not, the second commit is the first that recorded it")
+    if notes["maybe"]:
+        print(f"   {len(notes['maybe'])} row(s) are somewhat like a row that had left the board, and were not followed to "
+              f"it: {', '.join(notes['maybe'][:20])} — read each at both commits; where they are one thing, its first "
+              f"step was recorded earlier")
     if notes["no_arrow"]:
         print(f"   the board drew no arrow out of {', '.join(notes['no_arrow'])}, so each row there goes next to the "
               f"closure, {closure}: where its rows go to another table of this board first — a ruled question to the "
