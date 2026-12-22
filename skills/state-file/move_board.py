@@ -13,7 +13,8 @@ What it does, for a board whose tables still name each row by a line of prose an
   - writes each flow's signature into the dev flow or skill the table's own lines name, or, where they name none, into a
     new dev flow beside the board that keeps what the board said of that flow;
   - puts in each cell that was marked done what shows it: the files the row itself names, else the commit that first
-    recorded the step done — the row followed back through every rewording of it and every move of the board's folder —
+    recorded the step done — the row followed back by the commits' parents, down each branch that changed the board,
+    through every rewording of it and every move of the board's folder —
     else the board as it stood — never a better story than the board told;
   - names each row's next flow from the board's own diagram, the closure where the diagram leads to the top;
   - keeps the board as it stood, and a map from each old line to its id, in the project's
@@ -29,6 +30,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import difflib
+import heapq
 import os
 import re
 import subprocess
@@ -86,27 +88,43 @@ def sections(lines: list[str]) -> tuple[list[str], list[dict]]:
     return pre, out
 
 
-def versions(board: str) -> list[tuple[str, list[dict]]]:
-    """The board's tables at every commit that changed it, newest first, followed through each rename of its file or
-    folder. A file it was copied from is another board's history and is not followed."""
+def versions(board: str) -> tuple[list[tuple[str, list[dict], list[int]]], list[int]]:
+    """The board's tables at every commit that changed it, each with the versions it was made from — its commit's
+    parents, never the version next to it by date, since two branches change a board at once — every version before
+    those it was made from; and the versions the board as it stands was made from. Followed through each rename of its
+    file or folder, on whichever branch it was renamed. A file it was copied from is another board's history and is not
+    followed."""
     d = os.path.dirname(board)
-    path, tip, at = git(d, "rev-parse", "--show-prefix").strip() + os.path.basename(board), "HEAD", []
-    while path:
-        shas = [l.split() for l in git(d, "log", "--format=%H %h", tip, "--", f":(top){path}").splitlines()]
-        if not shas:
-            break
-        at += [(short, path) for _, short in shas]
-        first, new, path = shas[-1][0], path, ""
-        for l in git(d, "diff-tree", "-r", "-M", "-l5000", "--name-status", "--diff-filter=R", f"{first}^", first).splitlines():
-            if l.split("\t")[2:] == [new]:
-                path, tip = l.split("\t")[1], f"{first}^"
-    try:                                                   # every version of the board from one git process
-        raw = subprocess.run(["git", "-C", d, "cat-file", "--batch"], input="".join(f"{s}:{p}\n" for s, p in at).encode(),
-                             capture_output=True, timeout=300).stdout if at else b""
-    except (OSError, subprocess.SubprocessError):
-        raw = b""
-    out, i = [], 0
-    for sha, _ in at:
+    made_from: dict[tuple[str, str], list[tuple[str, str]]] = {}
+    when: dict[str, tuple[int, str]] = {}                  # each commit's time and short name
+
+    def ask(feed: list[str], *args: str) -> bytes:
+        try:
+            return subprocess.run(["git", "-C", d, *args], input="".join(f"{x}\n" for x in feed).encode(),
+                                  capture_output=True, timeout=300).stdout if feed else b""
+        except (OSError, subprocess.SubprocessError):
+            return b""
+
+    def line(tip: str, path: str) -> list[tuple[str, str]]:
+        """The newest version of the file at `path` that `tip` holds, every older one of it noted on the way."""
+        got = [l.split() for l in git(d, "log", "--date-order", "--full-history", "--simplify-merges", "--parents",
+                                      "--format=%H %h %ct %P", tip, "--", f":(top){path}").splitlines()]
+        fresh = [g for g in got if (g[0], path) not in made_from]
+        for sha, short, at, *parents in fresh:
+            made_from[(sha, path)], when[sha] = [(p, path) for p in parents], (int(at), short)
+        real = {l.split()[0]: l.split()[1:] for l in ask([g[0] for g in fresh], "log", "--no-walk=unsorted", "--stdin", "--format=%H %P").decode().splitlines()}
+        pairs = [(c, p) for c, ps in real.items() for p in ps]
+        has = [not l.endswith(b" missing") for l in ask([f"{s}:{path}" for c, p in pairs for s in (c, p)], "cat-file", "--batch-check").splitlines()]
+        for (c, p), here, there in zip(pairs, has[::2], has[1::2]):
+            if here and not there:                         # this commit put the file at this path: was it moved there?
+                for l in git(d, "diff-tree", "-r", "-M", "-l5000", "--name-status", "--diff-filter=R", p, c).splitlines():
+                    if l.split("\t")[2:] == [path]:
+                        made_from[(c, path)] += line(p, l.split("\t")[1])
+        return [(got[0][0], path)] if got else []
+
+    tips = line("HEAD", git(d, "rev-parse", "--show-prefix").strip() + os.path.basename(board))
+    raw, i, tables = ask([f"{s}:{p}" for s, p in made_from], "cat-file", "--batch"), 0, {}
+    for v in made_from:                                    # every version of the board from one git process
         end = raw.find(b"\n", i)
         if end < 0:
             break
@@ -119,8 +137,29 @@ def versions(board: str) -> list[tuple[str, list[dict]]]:
         except (StopIteration, IndexError):
             continue
         if tabs:
-            out.append((sha, tabs))
-    return out
+            tables[v] = tabs
+    order, waits = [], {v: 0 for v in made_from}           # each version after every one made from it, the newest first
+    for ps in made_from.values():
+        for p in ps:
+            waits[p] = waits.get(p, 0) + 1
+    ready = [(-when[v[0]][0], n, v) for n, v in enumerate(made_from) if not waits[v]]
+    heapq.heapify(ready)
+    while ready:
+        v = heapq.heappop(ready)[2]
+        order.append(v)
+        for p in made_from[v]:
+            waits[p] -= 1
+            if not waits[p] and p in made_from:
+                heapq.heappush(ready, (-when[p[0]][0], len(order) + len(ready), p))
+    held: dict[tuple[str, str], list[tuple[str, str]]] = {}
+
+    def holding(vs: list[tuple[str, str]]) -> list[tuple[str, str]]:
+        return list(dict.fromkeys(h for v in vs for h in ([v] if v in tables else held.get(v, []))))
+
+    for v in reversed(order):                              # a commit that held no board to read is passed through
+        held[v] = holding(made_from[v])
+    at = {v: n for n, v in enumerate(v for v in order if v in tables)}
+    return [(when[v[0]][1], tables[v], [at[p] for p in held[v]]) for v in at], [at[p] for p in holding(tips)]
 
 
 def lead(cell: str) -> str:
@@ -251,10 +290,35 @@ def same_rows(new: dict, old: dict) -> tuple[dict[int, int], set[int], set[int]]
     return out, loose, begun - set(out)
 
 
+def tied(newer: list[dict], older: list[dict]) -> tuple[dict, set, set, dict]:
+    """Which row of an older version of the board each row of a newer one is, a row by its table and its place there:
+    the ties, those only a place or a split makes, the rows taken to begin where another wording stood, and the older
+    version's rows tied to none, by what each says."""
+    pairs: dict[tuple[int, int], tuple[int, int]] = {}
+    loose: set[tuple[int, int]] = set()
+    begun: set[tuple[int, int]] = set()
+    left, tables = list(range(len(older))), set()
+    for how in (lambda x: x["name"], lambda x: x["name"].split(" — ")[0], lambda x: tuple(x["header"])):
+        for t, tab in enumerate(newer):
+            same = [o for o in left if how(older[o]) == how(tab)]
+            if len(same) == 1 and t not in tables:
+                tables.add(t)
+                left.remove(same[0])
+                got, by_place, new_there = same_rows(tab, older[same[0]])
+                pairs.update({(t, n): (same[0], o) for n, o in got.items()})
+                loose |= {(t, n) for n in by_place}
+                begun |= {(t, n) for n in new_there}
+    taken = set(pairs.values())
+    return pairs, loose, begun, {r[0]: (t, i) for t, tab in enumerate(older) for i, (_, r) in enumerate(tab["rows"]) if (t, i) not in taken}
+
+
 def first_marks(board: str, tabs: list[dict]) -> tuple[dict, dict, dict, dict, dict, dict]:
-    """For each row of the board, by its line, and each step: the commit that first recorded the step done, the row
-    followed back from the board as it stands through every version, and no further than a version where the step was
-    unmarked: a step withdrawn and earned again was first recorded when it was earned again. And, for each row followed through a wording that
+    """For each row of the board, by its line, and each step: the commit that first recorded the step done. The row is
+    followed back from the board as it stands, each version compared with the versions its commit was made from and with
+    no other, down every line of the history that holds it, and on each line no further than a version where the step
+    was unmarked: a step withdrawn and earned again was first recorded when it was earned again, while a branch that
+    has not yet the step another has earned withdraws nothing. Where two lines hold the mark, the older of the commits
+    they end at. And, for each row followed through a wording that
     only its place or a split ties to it, the commit that reworded it; and for each row taken to begin where another
     wording stood in its place, the commit that put it there. And, for each row that had left the board and came back
     in other words, the last commit that held it and the one that put it back; and the same two for each row only
@@ -266,79 +330,76 @@ def first_marks(board: str, tabs: list[dict]) -> tuple[dict, dict, dict, dict, d
     begins: dict[int, str] = {}
     back: dict[int, tuple[str, str]] = {}
     maybe: dict[int, tuple[str, str]] = {}
-    stands: set[tuple[int, str]] = set()                   # each step whose standing mark is found: an older one was withdrawn
     under: dict[int, list[tuple]] = {}
-    put: dict[int, str] = {}                               # each row not on the board yet, by the commit that put it there
-    newer = tabs
-    where = {li: (t, r) for t, tab in enumerate(tabs) for r, (li, _) in enumerate(tab["rows"])}
-    text = {li: cells[0] for tab in tabs for li, cells in tab["rows"]}
-    newer_sha = ""
-    for sha, older in versions(board):
-        pairs: dict[tuple[int, int], tuple[int, int]] = {}
-        loose: set[tuple[int, int]] = set()
-        begun: set[tuple[int, int]] = set()
-        left, tables = list(range(len(older))), set()
-        for how in (lambda x: x["name"], lambda x: x["name"].split(" — ")[0], lambda x: tuple(x["header"])):
-            for t, tab in enumerate(newer):
-                same = [o for o in left if how(older[o]) == how(tab)]
-                if len(same) == 1 and t not in tables:
-                    tables.add(t)
-                    left.remove(same[0])
-                    got, by_place, new_there = same_rows(tab, older[same[0]])
-                    pairs.update({(t, n): (same[0], o) for n, o in got.items()})
-                    loose |= {(t, n) for n in by_place}
-                    begun |= {(t, n) for n in new_there}
-        taken = set(pairs.values())
-        spare = {r[0]: (t, i) for t, tab in enumerate(older) for i, (_, r) in enumerate(tab["rows"]) if (t, i) not in taken}
-        now = {}
-        away = {}
-        for li in text:                                    # a row not on this version, against each row that left after it
-            if where.get(li) not in pairs and text[li] not in spare:
-                put.setdefault(li, newer_sha or "not committed")
-                for gone, at in spare.items():
-                    same, like = came_back(text[li], gone)
-                    if same or like >= NEAR:
-                        away[(not same, -like, li)] = (gone, at)
-        for (loosely, _, li), (gone, at) in sorted(away.items()):
-            if loosely:
-                if li not in back:
-                    maybe.setdefault(li, (sha, put[li]))
-            elif li not in back and at not in now.values():
-                now[li], back[li] = at, (sha, put[li])
-                maybe.pop(li, None)
-        for li in text:
-            at = where.get(li)
-            if li in now:
-                pass
-            elif at in pairs:
-                now[li] = pairs[at]
-                if at in loose:
-                    reworded[li] = newer_sha or "not committed"
-            elif text[li] in spare:                        # moved from another table, or away for a while
-                now[li] = spare[text[li]]
-            else:
-                if at in begun:
-                    begins[li] = newer_sha or "not committed"
-                continue
-            begins.pop(li, None)
-            put.pop(li, None)
-            t, r = now[li]
-            row = older[t]["rows"][r][1]
-            done = marked(row, older[t]["header"])
-            stood = sorted(s for s in done if (li, s) in first and (li, s) not in stands)
-            if stood and words(text[li]) != words(row[0]):
-                was, now_says = figures(row[0]) - figures(text[li]), figures(text[li]) - figures(row[0])
-                changed = (sorted(was), sorted(now_says)) if was and now_says else None
-                under.setdefault(li, []).append((newer_sha or "not committed", stood, row[0], text[li], changed))
-                if changed and older[t]["name"].split(" — ")[0] == "OPEN":
-                    stands |= {(li, s) for s in stood if s in ("RULED", "CLEARED")}
-            text[li] = row[0]
-            for step in {h.upper() for h in older[t]["header"][1:]}:
-                if step not in done and (li, step) in first:
-                    stands.add((li, step))                 # unmarked here and marked after: earned again since
-                elif step in done and (li, step) not in stands:
+    known, tips = versions(board)
+    # at each version still to read, each row that reaches it: its place there (none while it is off the board), what it
+    # says, the steps whose mark still stands, and, off the board, the commit that put it there
+    reach: list[dict[int, tuple]] = [{} for _ in known]
+    rows = {li: ((t, r), cells[0], marked(cells, tab["header"]), "") for t, tab in enumerate(tabs) for r, (li, cells) in enumerate(tab["rows"])}
+    for n, (sha, newer, parents) in enumerate([("not committed", tabs, tips), *known]):
+        if n:
+            rows, reach[n - 1] = reach[n - 1], {}
+            for li, (at, text, alive, put) in rows.items():
+                if at is None:
+                    continue
+                row, header = newer[at[0]]["rows"][at[1]][1], newer[at[0]]["header"]
+                done = marked(row, header)
+                alive = alive - ({h.upper() for h in header[1:]} - done)
+                rows[li] = (at, row[0], alive, "")
+                begins.pop(li, None)
+                for step in alive & done:
                     first[(li, step)] = sha
-        where, newer, newer_sha = now, older, sha
+        ties = {p: tied(newer, known[p][1]) for p in parents}
+        ways: dict[int, dict[int, tuple[int, int]]] = {}   # each row's place in each version this one was made from
+        off = []
+        for li, (at, text, _, _) in rows.items():
+            sure = {p: spare[text] if at not in pairs else pairs[at] for p, (pairs, loose, _, spare) in ties.items()
+                    if (at in pairs and at not in loose) or (at not in pairs and text in spare)}
+            ways[li] = sure or {p: pairs[at] for p, (pairs, _, _, _) in ties.items() if at in pairs}
+            if ways[li] and not sure:
+                reworded[li] = sha
+            if not ways[li]:
+                off.append(li)
+                if any(at in begun for _, _, begun, _ in ties.values()):
+                    begins[li] = sha
+        for p, (_, _, _, spare) in ties.items():           # a row not on that version, against each that left after it
+            away = {}
+            for li in off:
+                for gone, there in spare.items():
+                    same, like = came_back(rows[li][1], gone)
+                    if same or like >= NEAR:
+                        away[(not same, -like, li)] = there
+            for (loosely, _, li), there in sorted(away.items()):
+                held = (known[p][0], rows[li][3] or sha)
+                if li in back and p not in ways[li]:
+                    continue
+                if loosely:
+                    maybe.setdefault(li, held)
+                elif there not in [w[p] for w in ways.values() if p in w] and p not in ways[li]:
+                    ways[li][p], back[li] = there, held
+                    maybe.pop(li, None)
+        for li, (at, text, alive, put) in rows.items():
+            there = {p: known[p][1][t]["rows"][r][1] for p, (t, r) in ways[li].items()}
+            kept = any(words(row[0]) == words(text) for row in there.values())
+            for p in parents:
+                if p not in there:
+                    if not there:
+                        reach[p].setdefault(li, (None, text, alive, put or sha))
+                    continue
+                t, row, stands = ways[li][p][0], there[p], alive
+                stood = sorted(alive & marked(row, known[p][1][t]["header"]))
+                if stood and words(text) != words(row[0]):
+                    was, now_says = figures(row[0]) - figures(text), figures(text) - figures(row[0])
+                    changed = (sorted(was), sorted(now_says)) if was and now_says else None
+                    if not kept:                           # a merge that took one side's wording reworded nothing
+                        under.setdefault(li, []).append((sha, stood, row[0], text, changed))
+                    if changed and known[p][1][t]["name"].split(" — ")[0] == "OPEN":
+                        stands = alive - {"RULED", "CLEARED"}
+                was_there = reach[p].get(li)
+                if was_there and was_there[0] == ways[li][p]:
+                    stands = stands | was_there[2]
+                if not was_there or was_there[0] in (None, ways[li][p]):
+                    reach[p][li] = (ways[li][p], row[0], stands, "")
     return first, reworded, begins, back, maybe, under
 
 

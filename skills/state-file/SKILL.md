@@ -166,7 +166,9 @@ the gate with `--write` and prints what the gate still names, its whole verdict,
 The commit that first recorded a step is found by following the row back through every version of the board, through
 each rename of the board's file or folder, and through each rewording of the row: a row is the same row by its text,
 by the id it opens with, by how alike the two wordings are, and last by its place in the table, where a step after
-the first was carried over. A step withdrawn and earned again names the commit where it was earned again. A program sees that a row's words changed
+the first was carried over. The board's history is
+read by its commits' parents, never by their dates, so a branch that had not yet a step another branch earned is not
+read as the step withdrawn. A step withdrawn and earned again names the commit where it was earned again. A program sees that a row's words changed
 under a mark that stood, and not whether the claim did: every such pair of wordings is written beside the kept board
 (`rewordings--<board>.tsv`), and each whose figures changed is named; on `## OPEN` a ruling with another figure is
 another ruling, so `RULED` and `CLEARED` name the commit that recorded the figure as it reads. A row tied to its older wording by its place alone, or split from another row, is named
