@@ -42,6 +42,8 @@ BORN_ON_BOARD = {"OPEN", "THE PROJECTS"}
 DONE = ("●", "✔", "✓", "✅")
 MARK = ("●", "◐", "○", "✔", "✓", "✅", "⛔", "—", "-", "x", "X")
 SKIP_WORDS = {"THE", "A", "AN", "OF", "AND", "TO", "FOR", "IN", "ON"}
+RULED = re.compile(r"\b(?:ruled|ruling|answered|decided)\b", re.I)
+HOW = re.compile(r"(?:^|/)22-seq-|_states\.md|_scratchpad\.md|(?:^|/)(?:DESIGN|CHANGELOG|CLAUDE)\.md$|(?:^|/)design/|/goals/(?!.*proofs/)")
 PROOF = re.compile(r"reports?/|proofs?/|records?/|runs?/|test|GRADE|SUMMARY", re.I)
 LEAD_ID = re.compile(r"^\**(" + G.ID + r")\**(?=\s*(?:[·—:|-]|$))")
 VERSION = re.compile(r"^\**v?(\d+(?:\.\d+)+|\d+)\b")
@@ -245,7 +247,8 @@ def same_rows(new: dict, old: dict) -> tuple[dict[int, int], set[int], set[int]]
 
 def first_marks(board: str, tabs: list[dict]) -> tuple[dict, dict, dict, dict, dict]:
     """For each row of the board, by its line, and each step: the commit that first recorded the step done, the row
-    followed back from the board as it stands through every version. And, for each row followed through a wording that
+    followed back from the board as it stands through every version, and no further than a version where the step was
+    unmarked: a step withdrawn and earned again was first recorded when it was earned again. And, for each row followed through a wording that
     only its place or a split ties to it, the commit that reworded it; and for each row taken to begin where another
     wording stood in its place, the commit that put it there. And, for each row that had left the board and came back
     in other words, the last commit that held it and the one that put it back; and the same two for each row only
@@ -255,6 +258,7 @@ def first_marks(board: str, tabs: list[dict]) -> tuple[dict, dict, dict, dict, d
     begins: dict[int, str] = {}
     back: dict[int, tuple[str, str]] = {}
     maybe: dict[int, tuple[str, str]] = {}
+    stands: set[tuple[int, str]] = set()                   # each step whose standing mark is found: an older one was withdrawn
     put: dict[int, str] = {}                               # each row not on the board yet, by the commit that put it there
     newer = tabs
     where = {li: (t, r) for t, tab in enumerate(tabs) for r, (li, _) in enumerate(tab["rows"])}
@@ -312,10 +316,45 @@ def first_marks(board: str, tabs: list[dict]) -> tuple[dict, dict, dict, dict, d
             t, r = now[li]
             row = older[t]["rows"][r][1]
             text[li] = row[0]
-            for step in marked(row, older[t]["header"]):
-                first[(li, step)] = sha
+            done = marked(row, older[t]["header"])
+            for step in {h.upper() for h in older[t]["header"][1:]}:
+                if step not in done and (li, step) in first:
+                    stands.add((li, step))                 # unmarked here and marked after: earned again since
+                elif step in done and (li, step) not in stands:
+                    first[(li, step)] = sha
         where, newer, newer_sha = now, older, sha
     return first, reworded, begins, back, maybe
+
+
+GONE = "THE RETIRED"
+
+
+def ways_out(tabs: list[dict]) -> list[tuple[str, int]]:
+    """Take a way out off each table that draws one as its last column: a state a row can go to from any step — its own
+    lines say so — is no step after the last, and as one it would keep every row that is done from being finished. The
+    rows that went out get a table of their own, `THE RETIRED`. Each such table and how many of its rows went."""
+    found, rows, at = [], [], 0
+    for n, t in enumerate(tabs):
+        last = t["header"][-1]
+        if len(t["header"]) < 3 or not re.search(r"from any (?:state|step|phase|stage)\W+" + re.escape(last) + r"\b", " ".join(t["before"]), re.I):
+            continue
+        i, out = len(t["header"]) - 1, []
+        for li, r in t["rows"]:
+            r = r + [""] * (i + 1 - len(r))
+            if any(m in r[i] for m in DONE):
+                more = [c for c, h in zip(r[1:i], t["header"][1:i]) if c.strip() and not c.strip().startswith(MARK)]
+                rows.append((li, [" — ".join([r[0], *more]), r[i]]))
+            else:
+                out.append((li, r[:i]))
+                if r[i].strip("—- "):
+                    out[-1] = (li, r[:i - 1] + [f"{r[i - 1]} {r[i]}"])
+        found.append((t["name"], len(t["rows"]) - len(out)))
+        t["header"], t["rows"], at = t["header"][:i], out, n + 1
+    if rows:
+        tabs.insert(at, {"name": GONE, "heading": f"## {GONE}", "rows": rows, "after": [""], "header": ["what", "RETIRED"], "before": [
+            f"Phases: RETIRED. What was ruled out, from any step of {', '.join(n for n, k in found if k)}; the steps each "
+            f"had reached stand on the kept board.", ""]})
+    return found
 
 
 def prefixes(names: list[str]) -> dict[str, str]:
@@ -505,38 +544,78 @@ def is_path(tok: str) -> bool:
     return bool(re.match(r"^[^\s`]*(?:/[^\s`]*|\.md[^\s`]*)$", tok))
 
 
+def pointers(s: str) -> list[str]:
+    """The pointers of a line, each with the words that say whose it is and the place in it: `CartON SaaS's
+    `DESIGN.md` §8 (4)`, a link whole."""
+    owner = r"(?:(?:[\w.&-]+ ){0,3}[\w.&-]+['’]s )?"
+    place = r"(?:,? §[\w.∞-]+(?: ?[·,] ?§[\w.∞-]+)*(?: \([^()]{1,24}\))?)?"
+    return [m.group(0).strip() for m in re.finditer(owner + r"(?:`([^`]+)`|\[[^\]]+\]\([^)\s]+\))" + place, s)
+            if m.group(1) is None or is_path(m.group(1))]
+
+
 def shorten(s: str, limit: int = 296) -> tuple[str, bool, list[str]]:
-    """A board's cell holds at most 300 characters: a longer line has its prose cut, at its last whole part or its last
-    whole word, and keeps every pointer; the caller says which rows were cut and which pointers did not fit even so. The
-    whole line stays in the kept board and its map."""
+    """A board's cell holds at most 300 characters: a longer line has its prose cut and keeps what a reader needs first —
+    how it opens, what was ruled, every pointer with whose it is and its place, the question — then its other parts in
+    their order while they fit, a gap marked. The caller says which rows were cut and which pointers did not fit even
+    so. The whole line stays in the kept board and its map."""
     if len(s) <= limit:
         return s, False, []
-    parts, tail = s.split(" — "), []
-    while len(parts) > 1 and re.match(r"^`([^`]+)`", parts[-1]) and is_path(re.match(r"^`([^`]+)`", parts[-1]).group(1)):
-        tail[:0] = parts.pop().split(" · ")                # the pointers the line ends with, each with what it says of its place
-    prose, lost = " — ".join(parts), []
+    bits = re.split(r"( — | · |; |(?<=[.?!:]) (?=[^`]))", s)
+    parts, seps = bits[::2], [""] + bits[1::2]
+    if LEAD_ID.match(s) and len(parts) > 1:                # the id and the words after it are one opening
+        parts[:2], seps[:2] = [parts[0] + seps[1] + parts[1]], [""]
+    where = [k for k, c in enumerate(parts) for _ in pointers(c)]
+    points = [p for c in parts for p in pointers(c)]
+    ruled = next((k for k, c in enumerate(parts) if k and RULED.search(c)), None)
+    kept: dict[int, str] = {0: parts[0]}
 
-    def cut(room: int) -> str:
-        p = prose[:max(room, 0)]
-        if p.count("`") % 2:
-            p = p[: p.rindex("`")]
-        at = max(p.rfind(" — "), p.rfind(" · "), p.rfind("; "))
-        p = p[:at] if at > room // 2 else (p[: p.rfind(" ")] if len(prose) > room and " " in p else p)
-        return p.rstrip(" —·;,(") + " …"
+    def line(kept: dict[int, str], points: list[str], where: list[int]) -> str:
+        said, last = "", -1
+        for k in sorted(kept):
+            said += (seps[k] if k == last + 1 else " … " if said else "") + kept[k]
+            last = k
+        said = said.rstrip(" —·;,(") + ("" if last == len(parts) - 1 else " …")
+        tail = [p for p, k in zip(points, where) if k not in kept or p not in kept[k]]
+        return said + (" — " + " · ".join(dict.fromkeys(tail)) if tail else "")
 
-    while True:
-        kept = cut(limit - 5 - len(" · ".join(tail))) if len(prose) > limit - 3 - len(" · ".join(tail)) else prose
-        ends = set(re.findall(r"`([^`]+)`", " · ".join(tail)))
-        more = [t for t in re.findall(r"`([^`]+)`", prose) if is_path(t) and f"`{t}`" not in kept and t not in ends | set(lost)]
-        if more:
-            tail.append(f"`{more[0]}`")
-        elif tail and kept != prose and len(kept) < limit // 4:
-            lost += re.findall(r"`([^`]+)`", tail.pop())
-        else:
-            break
-        if len(" · ".join(tail)) > limit * 3 // 4:
-            lost += re.findall(r"`([^`]+)`", tail.pop())
-    return (kept + (" — " + " · ".join(tail) if tail else "")), True, lost
+    def trimmed(k: int, room: int) -> str:
+        p = parts[k][:max(room, 0)]
+        p = p[: p.rindex("`")] if p.count("`") % 2 else p
+        return p[: p.rfind(" ")].rstrip(" —·;,(") + " …" if " " in p else ""
+
+    def start_of(k: int, least: int) -> bool:
+        """Keep as much of a part's start as there is room for, or none of it where that is under `least`."""
+        was, room = kept.pop(k, None), len(parts[k])
+        while room > least:
+            kept[k] = trimmed(k, room)
+            over = len(line(kept, points, where)) - limit
+            if kept[k] and over <= 0:
+                return True
+            room = min(room, len(kept[k]) or room) - max(over, 1)
+        kept.pop(k, None)
+        if was is not None:
+            kept[k] = was
+        return False
+
+    lost: list[str] = []
+    while points and len(line({0: trimmed(0, 60) or parts[0][:60]}, points, where)) > limit:
+        lost.append(re.sub(r"^.*?`([^`]+)`.*$", r"\1", points.pop()))
+        where.pop()
+    if len(line(kept, points, where)) > limit:
+        start_of(0, 0)
+    order = [] if ruled is None else [ruled, ruled + 1]
+    order += [k for k, c in enumerate(parts) if c.endswith("?")] + where + list(range(len(parts)))
+    for k in order:
+        if k in kept or k >= len(parts):
+            continue
+        if len(line({**kept, k: parts[k]}, points, where)) <= limit:
+            kept[k] = parts[k]
+        elif k == ruled:                                   # a ruling is never left out whole while a part of it fits
+            start_of(k, 40)
+    k = next((k for k in range(len(parts)) if k not in kept), None)
+    if k is not None:                                      # the room still left takes the start of the first part cut
+        start_of(k, 40)
+    return line(kept, points, where), True, lost
 
 
 def main() -> int:
@@ -578,6 +657,12 @@ def main() -> int:
     born = BORN_ON_BOARD | {x.strip() for x in a.board_born.split(",") if x.strip()}
     pfx = prefixes([t["name"] for t in tabs])
     first, reworded, begins, back, maybe = first_marks(board, tabs)
+    ruled_out = ways_out(tabs)                             # after the history is read by the tables as they were
+    if ruled_out:
+        edges_out = {GONE: top}
+        if all(n in born for n, _ in ruled_out):
+            born.add(GONE)
+        pfx = prefixes([t["name"] for t in tabs])
     declared = {k: v for k, v in G.design_ids(proj)[0].items()}
     today = datetime.date.today().isoformat()
     rec_dir = os.path.abspath(a.record_dir) if a.record_dir else os.path.join(
@@ -586,7 +671,7 @@ def main() -> int:
     rec_rel = os.path.relpath(os.path.join(rec_dir, kept), bdir)
 
     # the old diagram's arrows, by table
-    edges: dict[str, str] = {}
+    edges: dict[str, str] = dict(edges_out) if ruled_out else {}
     mer = G._mermaid_blocks(lines)
     if mer:
         labels, raw = {}, []
@@ -603,7 +688,7 @@ def main() -> int:
         for tok in re.findall(r"`([^`]+)`", row_text):
             tok = tok.strip()
             full = os.path.expanduser(tok) if tok.startswith("~") else os.path.join(bdir, tok)
-            if tok and " " not in tok and os.path.exists(full) and not tok.endswith(("DESIGN.md", "CHANGELOG.md")):
+            if tok and " " not in tok and os.path.exists(full) and not HOW.search(tok):   # a design or a dev flow says how, not that it was done
                 (proof if PROOF.search(tok) else src).append(tok)
         return src, proof
 
@@ -835,6 +920,10 @@ def main() -> int:
         print(f"   {len(notes['maybe'])} row(s) are somewhat like a row that had left the board, and were not followed to "
               f"it: {', '.join(notes['maybe'][:20])} — read each at both commits; where they are one thing, its first "
               f"step was recorded earlier")
+    for name, n in ruled_out:
+        print(f"   {name}'s last column was a way out from any step, so it is no step of that flow: {n} row(s) went to {GONE}"
+              + (", and the steps each had reached before are on the kept board" if n else ", so nothing is lost with it")
+              + "; the table's own lines still speak of it: say there where such a row goes")
     if notes["no_arrow"]:
         print(f"   the board drew no arrow out of {', '.join(notes['no_arrow'])}, so each row there goes next to the "
               f"closure, {closure}: where its rows go to another table of this board first — a ruled question to the "

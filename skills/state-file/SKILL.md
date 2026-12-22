@@ -166,7 +166,7 @@ the gate with `--write` and prints what the gate still names, its whole verdict,
 The commit that first recorded a step is found by following the row back through every version of the board, through
 each rename of the board's file or folder, and through each rewording of the row: a row is the same row by its text,
 by the id it opens with, by how alike the two wordings are, and last by its place in the table, where a step after
-the first was carried over. A row tied to its older wording by its place alone, or split from another row, is named
+the first was carried over. A step withdrawn and earned again names the commit where it was earned again. A row tied to its older wording by its place alone, or split from another row, is named
 for you to read, and so is a row taken to begin where another wording stood. A row that left the board and came back
 later, on any of its tables, is followed to the row that left: word for word, or in other words where the two are alike
 enough, and then it is named with both commits to read; one only somewhat like a row that left is not followed, and is
@@ -174,8 +174,12 @@ named the same way. An id alone never says two such rows are one, since an id on
 
 A step named `DESIGNED` is checked by `declared` only where the old board marked it for every row; where a row was
 left unmarked, the step keeps `evidence` and that row's cell stays empty, so declaring an id never makes a thing
-designed. A row's line longer than a cell holds has its prose cut and keeps its pointers, and the mover names each row
-it cut and any pointer that did not fit even so.
+designed. A row's line longer than a cell holds has its prose cut and keeps how it opens, what was ruled, the question
+and every pointer with whose it is and its place; a gap is marked, and the mover names each row it cut and any pointer
+that did not fit even so. A design, a dev flow, a goal or a board a row names says how a thing is made and never backs a
+cell. A last column the board's own lines call a way out from any state (`from any state, RETIRED`) is no step, since as
+one it would keep every done row from being finished: its rows get a table of their own, `THE RETIRED`, and the mover
+says so.
 
 What it leaves to you, and prints — do each, opening the skill named, before you call the board moved:
 `--board-born "<TABLE>, <TABLE>"` for each table whose things are born on the board and not in the design (a run, a

@@ -1,5 +1,5 @@
 {
-  "version": "0.17.13",
+  "version": "0.17.14",
   "rules": [
     "00-canonical-doc-paths.md",
     "00-docsys.md",
