@@ -46,14 +46,20 @@ in work mode: you change none of the program.
    never do the child's work in its place: its cell stays OUTSTANDING; development starts from the
    `how-to-develop-a-project` skill, in the dev space, as a version, and the child's work carries on once the copy in
    use is pulled up to it.
-8. **APPROVAL STAYS THE OWNER'S.** Finished work, saved where the `how-to-save-work` skill says, is opened for the owner,
+8. **A CHILD BLOCKED BY ANOTHER PROJECT.** A child's agent blocked by something outside its own project calls you, the one
+   that called it, with the blocker in one line, and starts no agent for it: say so in each child's prompt. Where the
+   blocker lies in another of your children, do what the rule `the-next-step-does-or-unblocks-the-work` says for
+   AN AGENT YOU RUN CALLS YOU WITH A BLOCKER: run or resume that child's agent with only the blocker and where it stands, then send
+   the first on, resumed as step 3 says. Where it lies outside your AIOS, you are the one blocked: the same rule says
+   whom you call.
+9. **APPROVAL STAYS THE OWNER'S.** Finished work, saved where the `how-to-save-work` skill says, is opened for the owner,
    who watches and gives notes; a note goes back to the child's agent that holds the work.
-9. **THE REPORT UP.** Report to the lead of the AIOS above, or to the owner where there is none: which children moved,
+10. **THE REPORT UP.** Report to the lead of the AIOS above, or to the owner where there is none: which children moved,
    which closed, what was reported up to development, what waits on the owner.
 
 ## NEVER
 
-- a child's agent launching agents, or you copying your conversation into a child's agent
+- a child's agent launching agents, for a blocker in another project among them, or you copying your conversation into a child's agent
 - a board written by any agent but its one writer
 - a child's work done by you, or any file of a child's written by you — what it makes, its boards, its scratchpad
 - a change to the program made from work mode, by you or by a child

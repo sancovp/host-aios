@@ -36,6 +36,7 @@ a rule whose binding is absent reports the absence and does not fire.
 | **THE HOST SCRATCHPAD** — the top scratchpad: its instructions and the refs to every project scratchpad with open work | — unbound — |
 | **THE RULE-DRAFT BOX** — where a proposed NEW rule waits while its question is open | — unbound — |
 | **THE SUBAGENT MODEL** ([[the-subagent-model]]) — the model an agent dispatched to test, try out, play with, review or look at something runs on, the model it falls back to when that one refuses, the model a judge falls back to, and any model never dispatched | — unbound — |
+| **THE WORK COORD** ([[the-next-step-does-or-unblocks-the-work]] A BLOCKER OUTSIDE THE PROJECT) — the one that runs the work: it runs the agent for each thing wanted, and an agent blocked by something outside its own project calls it instead of starting an agent there; bound to how an agent reaches it. Unbound, the blocked agent calls the agent for that project itself | — unbound — |
 | ⛔ **THE CARVE-OUTS** — projects deliberately outside the canonical home, each its own git; the only RULED exceptions to LAW 0 (every other standalone repo in the world dir is a fold still owed — THE PROJECT REGISTRY lists them) | — unbound — |
 
 ⇒ **THIS TABLE IS THE INSTALL CONFIG.** There is no other mechanism, no format to invent, and no

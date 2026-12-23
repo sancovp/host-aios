@@ -75,5 +75,8 @@ from here. Under a `/goal`, the goal's read list is step 2's read and the goal f
   `how-to-make-the-abstraction` skill
 - a new project is to be made → that is this AIOS's own work, started in a work session by the `aios-artifacts`
   skillchain
+- the change is blocked by something outside the project → your own work saved, then THE WORK COORD called with the
+  blocker in one line, no agent started for it, and the rest of the change gone on with (rule
+  `the-next-step-does-or-unblocks-the-work`, A BLOCKER OUTSIDE THE PROJECT, which also says what holds with no Coord)
 - the project has child projects → their work starts from the `how-to-lead-an-aios` skill, which its `CLAUDE.md` names
   as the starting skillchain for its children's work
